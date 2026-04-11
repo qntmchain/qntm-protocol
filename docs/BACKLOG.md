@@ -108,10 +108,10 @@ Items marked [x] are done and committed. Start each session from the first [ ] i
 
 | ID | Task | Size | Status |
 |---|---|---|---|
-| OS-F-1 | Write Ansible or shell deploy scripts: install binary, configure, start service, enable log rotation | M | 🔄 |
-| OS-F-2 | Deploy faucet Go backend: GitHub OAuth → drip 100 QNTM/day per account | M | 🔄 |
-| OS-F-3 | Write public testnet page (docs/guides/testnet.md): endpoints, faucet link, explorer link | S | 🔄 |
-| OS-F-4 | Write llms.txt and llms-full.txt: LLM-readable protocol summary at qntmchain.ai/.well-known/ — canonical source in docs/llms.txt, deployed with website | S | 🔄 |
+| OS-F-1 | Write Ansible or shell deploy scripts: install binary, configure, start service, enable log rotation | M | [x] |
+| OS-F-2 | Deploy faucet Go backend: GitHub OAuth → drip 100 QNTM/day per account | M | [x] |
+| OS-F-3 | Write public testnet page (docs/guides/testnet.md): endpoints, faucet link, explorer link | S | [x] |
+| OS-F-4 | Write llms.txt and llms-full.txt: LLM-readable protocol summary at qntmchain.ai/.well-known/ — canonical source in docs/llms.txt, deployed with website | S | [x] |
 
 ---
 

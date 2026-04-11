@@ -12,6 +12,8 @@ permissions:
 # liboqs version must match Dockerfile.node and Dockerfile.wasm-build.
 env:
   LIBOQS_TAG: "0.10.1"
+  # Opt into Node.js 24 now ahead of the June 2026 forced migration.
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
   # ── Go: node ─────────────────────────────────────────────────────────────────
@@ -242,7 +244,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: tools/btc-checker/package-lock.json
 
@@ -270,7 +272,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: wallet/typescript/package-lock.json
 

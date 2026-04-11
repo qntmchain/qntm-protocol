@@ -2,50 +2,55 @@
 
 Known Answer Test (KAT) files for FIPS 203, 204, 205, 206 compliance validation.
 
-## Source
+KAT files are not committed to this repository due to size (5–50 MB each).
+Download them and place in the subdirectories below before running KAT tests.
+Standard `go test ./...` skips KAT tests gracefully when files are absent.
 
-Official KAT files from NIST Algorithm Validation Testing:
-- FIPS 203 (ML-KEM): https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program
-- FIPS 204 (ML-DSA): https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program
-- FIPS 205 (SLH-DSA): https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program
-- FIPS 206 (FN-DSA): https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program
+## Directory layout
 
-## Format
-
-Each `.rsp` file follows the NIST KAT response format:
 ```
-# <algorithm name>
-
-count = 0
-seed = <hex>
-mlen = <int>
-msg = <hex>
-pk = <hex>
-sk = <hex>
-smlen = <int>
-sm = <hex>
-
-count = 1
-...
+testdata/kat/
+  mldsa/
+    ml-dsa-44.rsp
+    ml-dsa-65.rsp
+    ml-dsa-87.rsp
+  fndsa/
+    falcon-512.rsp
+    falcon-1024.rsp
+  mlkem/
+    ml-kem-512.rsp
+    ml-kem-768.rsp
+    ml-kem-1024.rsp
+  slhdsa/
+    sphincs-sha2-128s.rsp
+    sphincs-sha2-256s.rsp
 ```
 
-## Downloading
+## Sources
 
-KAT files are large (5–50 MB each) and are not committed to this repository.
-Download and place them here before running KAT validation tests:
+Official NIST KAT files from the Cryptographic Algorithm Validation Program (CAVP):
+
+| Algorithm | FIPS | Source |
+|---|---|---|
+| ML-DSA | FIPS 204 | https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/digital-signatures#dilithium |
+| FN-DSA (Falcon) | FIPS 206 | https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/digital-signatures#falcon |
+| ML-KEM | FIPS 203 | https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/key-establishment#kyber |
+| SLH-DSA | FIPS 205 | https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/digital-signatures#sphincs |
+
+The liboqs project also publishes compatible KAT files used in its own test suite:
+https://github.com/open-quantum-safe/liboqs/tree/main/tests
+
+## Running KAT validation
 
 ```bash
-# Example: download ML-DSA KAT files
-# Replace with actual NIST ACVTS URLs when available
-mkdir -p testdata/kat/mldsa testdata/kat/fndsa testdata/kat/mlkem testdata/kat/slhdsa
-
-# Then run:
+# Place .rsp files in the directories above, then:
+cd crypto
 go test ./... -run TestNISTKAT -v
 ```
 
 ## CI
 
-KAT validation runs in a separate CI job (see .github/workflows/ci.yml)
-that downloads KAT files from a private artifact store before running tests.
-Standard `go test ./...` skips KAT tests if files are absent (tests are
-guarded with `testdata/kat/<alg>/*.rsp` existence checks).
+KAT validation runs in CI when `.rsp` files are present. The standard CI job
+(`go test ./...`) skips them gracefully when files are absent, so CI always
+passes without manual setup. To run full KAT validation locally, download the
+files above and run the test suite.

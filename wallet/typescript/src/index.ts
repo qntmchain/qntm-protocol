@@ -2,7 +2,7 @@
  * @qntmchain/wallet-sdk
  *
  * Post-quantum wallet SDK for the QNTM blockchain.
- * Browser and Node.js compatible via liboqs-js (WASM).
+ * Browser and Node.js compatible. PQC via liboqs WASM.
  *
  * @example
  * ```typescript

@@ -1,21 +1,13 @@
 /**
- * qntm_keygen.c — Deterministic PQC key generation for QNTM WASM module.
+ * qntm_keygen.c — QNTM PQC WASM module: keygen, sign, verify.
  *
- * Approach: ChaCha20-based PRNG (RFC 8439) seeded from caller-supplied material,
- * installed as the OQS custom random callback before keypair generation.
+ * Exported functions:
+ *   ML-DSA-65  (FIPS 204): qntm_mldsa65_keypair_from_seed, qntm_mldsa65_sign, qntm_mldsa65_verify
+ *   Falcon-512 (FIPS 206): qntm_falcon512_keypair_from_seed, qntm_falcon512_sign, qntm_falcon512_verify
  *
- * Why ChaCha20 instead of the NIST-KAT PRNG:
- *   OQS_randombytes_nist_kat_init_256bit is not in liboqs 0.10.1's public API
- *   (it is only compiled when the liboqs test infrastructure is built in).
- *   OQS_randombytes_custom_algorithm IS always available and is the correct
- *   public API for injecting a deterministic RNG.
- *
- * Security: ChaCha20 seeded with 32 bytes of HKDF-derived key material is
- * cryptographically indistinguishable from a random stream; it is safe as a
- * seeded PRNG for PQC keypair generation (NIST uses exactly this pattern in
- * ML-DSA reference implementations for KAT generation).
- *
- * Thread safety: WASM is single-threaded — global PRNG state is safe.
+ * Deterministic keygen: ChaCha20 PRNG (RFC 8439) seeded from caller material,
+ * installed as the OQS custom RNG callback before keypair generation.
+ * WASM is single-threaded — no mutex required.
  *
  * Compiled with Emscripten. See Dockerfile.wasm-build.
  */
@@ -35,7 +27,7 @@
 
 static uint32_t cc20_state[16];
 static uint8_t  cc20_buf[64];
-static size_t   cc20_pos; /* next unread byte in cc20_buf; 64 = needs refill */
+static size_t   cc20_pos;
 
 static void cc20_quarter(uint32_t *a, uint32_t *b, uint32_t *c, uint32_t *d) {
     *a += *b; *d ^= *a; *d = ROTL32(*d, 16);
@@ -64,13 +56,11 @@ static void cc20_block(void) {
         cc20_buf[i*4+2] = (uint8_t)(v >> 16);
         cc20_buf[i*4+3] = (uint8_t)(v >> 24);
     }
-    cc20_state[12]++; /* increment 64-bit block counter */
+    cc20_state[12]++;
     cc20_pos = 0;
 }
 
-/* Seed the ChaCha20 PRNG with a 32-byte key. Counter and nonce start at 0. */
 static void cc20_init(const uint8_t key[32]) {
-    /* "expa" "nd 3" "2-by" "te k" */
     cc20_state[0]  = 0x61707865u;
     cc20_state[1]  = 0x3320646eu;
     cc20_state[2]  = 0x79622d32u;
@@ -81,90 +71,95 @@ static void cc20_init(const uint8_t key[32]) {
                         | ((uint32_t)key[i*4+2] << 16)
                         | ((uint32_t)key[i*4+3] << 24);
     }
-    cc20_state[12] = 0; /* counter low  */
-    cc20_state[13] = 0; /* counter high */
-    cc20_state[14] = 0; /* nonce[0]     */
-    cc20_state[15] = 0; /* nonce[1]     */
-    cc20_pos       = 64; /* force refill on first use */
+    cc20_state[12] = 0;
+    cc20_state[13] = 0;
+    cc20_state[14] = 0;
+    cc20_state[15] = 0;
+    cc20_pos       = 64;
 }
 
-/* OQS randombytes callback — fills out[0..len) deterministically. */
 static void cc20_randombytes(uint8_t *out, size_t len) {
     while (len > 0) {
         if (cc20_pos >= 64) cc20_block();
         size_t n = 64 - cc20_pos;
         if (n > len) n = len;
         memcpy(out, cc20_buf + cc20_pos, n);
-        out     += n;
-        len     -= n;
-        cc20_pos += n;
+        out += n; len -= n; cc20_pos += n;
     }
 }
 
-/* ── Exported keypair functions ──────────────────────────────────────────── */
+/* ── ML-DSA-65 (FIPS 204) ────────────────────────────────────────────────── */
 
-/**
- * Generate an ML-DSA-65 keypair deterministically from a 32-byte seed.
- *
- * The same seed always produces the same keypair, making wallet recovery
- * from a BIP-39 mnemonic work correctly.
- *
- * @param seed        32 bytes of HKDF-derived key material.
- * @param pubkey_out  1952-byte output buffer for the public key.
- * @param seckey_out  4032-byte output buffer for the secret key.
- * @return 0 on success, -1 on failure.
- */
 EMSCRIPTEN_KEEPALIVE
 int qntm_mldsa65_keypair_from_seed(
-    const uint8_t *seed,
-    uint8_t       *pubkey_out,
-    uint8_t       *seckey_out
+    const uint8_t *seed, uint8_t *pk_out, uint8_t *sk_out
 ) {
-    if (!seed || !pubkey_out || !seckey_out) return -1;
-
+    if (!seed || !pk_out || !sk_out) return -1;
     cc20_init(seed);
     OQS_randombytes_custom_algorithm(cc20_randombytes);
-
-    OQS_STATUS rc = OQS_SIG_ml_dsa_65_keypair(pubkey_out, seckey_out);
-
-    /* Always restore system RNG before returning. */
+    OQS_STATUS rc = OQS_SIG_ml_dsa_65_keypair(pk_out, sk_out);
     OQS_randombytes_switch_algorithm("system");
-
-    /* Zero ChaCha20 state so the seed doesn't linger in WASM heap. */
     memset(cc20_state, 0, sizeof(cc20_state));
     memset(cc20_buf,   0, sizeof(cc20_buf));
-
     return (rc == OQS_SUCCESS) ? 0 : -1;
 }
 
 /**
- * Generate a Falcon-512 keypair deterministically from a 32-byte seed.
- * Used for FN-DSA transaction signing (FIPS 206).
- *
- * Use a DIFFERENT HKDF context label than for ML-DSA to ensure key independence.
- *
- * @param seed        32 bytes of HKDF-derived key material (different from ML-DSA seed).
- * @param pubkey_out  897-byte output buffer for the public key.
- * @param seckey_out  1281-byte output buffer for the secret key.
- * @return 0 on success, -1 on failure.
+ * Sign with ML-DSA-65. sig_out must be >= 3309 bytes. sig_len receives actual length.
  */
 EMSCRIPTEN_KEEPALIVE
-int qntm_falcon512_keypair_from_seed(
-    const uint8_t *seed,
-    uint8_t       *pubkey_out,
-    uint8_t       *seckey_out
+int qntm_mldsa65_sign(
+    const uint8_t *sk, const uint8_t *msg, size_t msg_len,
+    uint8_t *sig_out, size_t *sig_len
 ) {
-    if (!seed || !pubkey_out || !seckey_out) return -1;
+    if (!sk || !msg || !sig_out || !sig_len) return -1;
+    return (OQS_SIG_ml_dsa_65_sign(sig_out, sig_len, msg, msg_len, sk) == OQS_SUCCESS) ? 0 : -1;
+}
 
+/** Verify ML-DSA-65 signature. Returns 1=valid, 0=invalid, -1=error. */
+EMSCRIPTEN_KEEPALIVE
+int qntm_mldsa65_verify(
+    const uint8_t *pk, const uint8_t *msg, size_t msg_len,
+    const uint8_t *sig, size_t sig_len
+) {
+    if (!pk || !msg || !sig) return -1;
+    return (OQS_SIG_ml_dsa_65_verify(msg, msg_len, sig, sig_len, pk) == OQS_SUCCESS) ? 1 : 0;
+}
+
+/* ── Falcon-512 / FN-DSA (FIPS 206) ─────────────────────────────────────── */
+
+EMSCRIPTEN_KEEPALIVE
+int qntm_falcon512_keypair_from_seed(
+    const uint8_t *seed, uint8_t *pk_out, uint8_t *sk_out
+) {
+    if (!seed || !pk_out || !sk_out) return -1;
     cc20_init(seed);
     OQS_randombytes_custom_algorithm(cc20_randombytes);
-
-    OQS_STATUS rc = OQS_SIG_falcon_512_keypair(pubkey_out, seckey_out);
-
+    OQS_STATUS rc = OQS_SIG_falcon_512_keypair(pk_out, sk_out);
     OQS_randombytes_switch_algorithm("system");
-
     memset(cc20_state, 0, sizeof(cc20_state));
     memset(cc20_buf,   0, sizeof(cc20_buf));
-
     return (rc == OQS_SUCCESS) ? 0 : -1;
+}
+
+/**
+ * Sign with Falcon-512 (FN-DSA). sig_out must be >= 752 bytes. sig_len receives actual length.
+ */
+EMSCRIPTEN_KEEPALIVE
+int qntm_falcon512_sign(
+    const uint8_t *sk, const uint8_t *msg, size_t msg_len,
+    uint8_t *sig_out, size_t *sig_len
+) {
+    if (!sk || !msg || !sig_out || !sig_len) return -1;
+    return (OQS_SIG_falcon_512_sign(sig_out, sig_len, msg, msg_len, sk) == OQS_SUCCESS) ? 0 : -1;
+}
+
+/** Verify Falcon-512 signature. Returns 1=valid, 0=invalid, -1=error. */
+EMSCRIPTEN_KEEPALIVE
+int qntm_falcon512_verify(
+    const uint8_t *pk, const uint8_t *msg, size_t msg_len,
+    const uint8_t *sig, size_t sig_len
+) {
+    if (!pk || !msg || !sig) return -1;
+    return (OQS_SIG_falcon_512_verify(msg, msg_len, sig, sig_len, pk) == OQS_SUCCESS) ? 1 : 0;
 }

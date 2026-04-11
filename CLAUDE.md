@@ -141,8 +141,8 @@ git config commit.gpgsign true
 
 GPG key: `rsa4096/0CF7286F356F6663` — `qntmchain.ai <developer@qntmchain.ai>`
 
-Always use `-S` flag explicitly if `commit.gpgsign` is not
-confirmed set. If gpg-agent has the passphrase cached, signing is transparent. If signing
+Always use `-S` flag explicitly if `commit.gpgsign` is not confirmed set.
+If gpg-agent has the passphrase cached, signing is transparent. If signing
 fails, STOP and alert the operator — do not commit unsigned.
 
 Tag every release as a signed annotated tag:

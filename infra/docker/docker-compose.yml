@@ -15,6 +15,8 @@ version: "3.9"
 #   # Logs:
 #   docker compose -f infra/docker/docker-compose.yml logs -f validator-0
 #
+# No environment variables required for local testnet.
+#
 # Ports exposed on localhost:
 #   validator-0 RPC:  localhost:26657
 #   validator-1 RPC:  localhost:26667
@@ -73,7 +75,7 @@ services:
     environment:
       - MONIKER=validator-2
 
-  # ── Faucet ────────────────────────────────────────────────────────────────────
+  # ── Faucet (in-memory rate limiter, no OAuth, no database) ───────────────────
   faucet:
     image: qntm/faucet:latest
     build:
@@ -86,39 +88,15 @@ services:
     ports:
       - "8080:8080"
     environment:
-      - GITHUB_CLIENT_ID=${GITHUB_CLIENT_ID:?Set GITHUB_CLIENT_ID in .env}
-      - GITHUB_CLIENT_SECRET=${GITHUB_CLIENT_SECRET:?Set GITHUB_CLIENT_SECRET in .env}
-      - FAUCET_MNEMONIC=${FAUCET_MNEMONIC:?Set FAUCET_MNEMONIC in .env}
       - NODE_RPC=http://validator-0:26657
-      - DATABASE_URL=postgres://faucet:faucet@postgres:5432/faucet?sslmode=disable
       - CHAIN_ID=qntm-testnet-1
     depends_on:
       - validator-0
-      - postgres
     healthcheck:
-      test: ["CMD", "curl", "-sf", "http://localhost:8080/health"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
-
-  # ── PostgreSQL (faucet rate limiting) ─────────────────────────────────────────
-  postgres:
-    image: postgres:16-alpine
-    container_name: qntm-postgres
-    restart: unless-stopped
-    networks:
-      - qntm-testnet
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-    environment:
-      - POSTGRES_USER=faucet
-      - POSTGRES_PASSWORD=faucet
-      - POSTGRES_DB=faucet
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U faucet"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
   # ── Block explorer (BigDipper) ────────────────────────────────────────────────
   explorer:
@@ -141,7 +119,6 @@ volumes:
   validator-0-data:
   validator-1-data:
   validator-2-data:
-  postgres-data:
 
 networks:
   qntm-testnet:

@@ -1,14 +1,9 @@
-# Dockerfile.faucet — QNTM testnet faucet
 FROM golang:1.22-bookworm AS builder
 WORKDIR /src
-COPY tools/faucet/go.mod tools/faucet/go.sum ./
-RUN go mod download
 COPY tools/faucet/ ./
-RUN CGO_ENABLED=0 go build -o /faucet ./cmd/faucet
+RUN go build -o /faucet ./cmd/faucet
 
-FROM gcr.io/distroless/static-debian12 AS runtime
+FROM gcr.io/distroless/static-debian12
 COPY --from=builder /faucet /faucet
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s \
-  CMD ["/faucet", "health"] || exit 1
 ENTRYPOINT ["/faucet"]

@@ -1,0 +1,103 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  # ── Build and release binary ──────────────────────────────────────────────────
+  release:
+    name: Build and release qntmd
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install liboqs
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y cmake ninja-build libssl-dev
+          git clone --depth 1 https://github.com/open-quantum-safe/liboqs /tmp/liboqs
+          cmake -S /tmp/liboqs -B /tmp/liboqs/build -GNinja \
+            -DCMAKE_INSTALL_PREFIX=/usr/local \
+            -DBUILD_SHARED_LIBS=ON \
+            -DOQS_BUILD_ONLY_LIB=ON
+          sudo cmake --build /tmp/liboqs/build --target install
+          sudo ldconfig
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: node/go.mod
+
+      - name: Build qntmd
+        run: |
+          cd node
+          CGO_ENABLED=1 go build -o qntmd-linux-amd64 ./cmd/qntmd
+          sha256sum qntmd-linux-amd64 > qntmd-linux-amd64.sha256
+
+      # ── SBOM generation (syft) ─────────────────────────────────────────────
+      - name: Install syft
+        uses: anchore/sbom-action/download-syft@v0
+
+      - name: Generate SBOM (SPDX)
+        run: |
+          syft . -o spdx-json=sbom.spdx.json
+          syft . -o cyclonedx-json=sbom.cyclonedx.json
+          sha256sum sbom.spdx.json sbom.cyclonedx.json > sbom.sha256
+
+      # ── OpenTimestamps (OTS) ───────────────────────────────────────────────
+      - name: Install ots client
+        run: pip3 install opentimestamps-client
+
+      - name: Timestamp binary, SBOM, and SHA256s
+        run: |
+          mkdir -p provenance
+          cp node/qntmd-linux-amd64.sha256 provenance/
+          cp sbom.sha256 provenance/
+          # Create a combined hash file for single OTS proof
+          cat provenance/*.sha256 | sha256sum | awk '{print $1}' > provenance/release-hash.txt
+          ots stamp provenance/release-hash.txt
+          # OTS proof file: provenance/release-hash.txt.ots
+          echo "OpenTimestamps proof created"
+
+      # ── Create GitHub release ─────────────────────────────────────────────
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            node/qntmd-linux-amd64
+            node/qntmd-linux-amd64.sha256
+            sbom.spdx.json
+            sbom.cyclonedx.json
+            sbom.sha256
+            provenance/release-hash.txt
+            provenance/release-hash.txt.ots
+          generate_release_notes: true
+          body: |
+            ## QNTM Protocol Release
+
+            ### Binaries
+            - `qntmd-linux-amd64` — Linux x86_64 node binary
+            - `qntmd-linux-amd64.sha256` — SHA-256 checksum
+
+            ### Software Bill of Materials (SBOM)
+            - `sbom.spdx.json` — SPDX SBOM format
+            - `sbom.cyclonedx.json` — CycloneDX SBOM format
+            - `sbom.sha256` — SHA-256 checksums for SBOMs
+
+            ### Provenance
+            - `provenance/release-hash.txt` — combined hash of binary + SBOMs
+            - `provenance/release-hash.txt.ots` — OpenTimestamps proof (Bitcoin blockchain anchor)
+
+            Verify OTS proof: `ots verify provenance/release-hash.txt.ots`
+            Expected Bitcoin block: see https://opentimestamps.org
+
+            ### Security
+            All commits in this release are GPG-signed.
+            Security findings: security@qntmchain.ai

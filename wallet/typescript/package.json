@@ -27,7 +27,7 @@
     "@types/node": "^20.0.0",
     "typescript": "^5.4.0",
     "vite": "^5.2.0",
-    "vitest": "^1.6.0"
+    "vitest": "^4.1.4"
   },
   "keywords": ["qntm", "post-quantum", "blockchain", "wallet", "pqc", "ml-dsa", "fn-dsa"],
   "license": "Apache-2.0",

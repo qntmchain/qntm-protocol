@@ -71,14 +71,14 @@ Items marked [x] are done and committed. Start each session from the first [ ] i
 
 | ID | Task | Size | Status |
 |---|---|---|---|
-| OS-D-1 | Fork DoraFactory PQC-Cosmos into qntm-protocol/node (or start from Cosmos SDK + CometBFT directly) | S | [ ] |
-| OS-D-2 | Audit fork: grep all Ed25519 references, produce findings map (file, line, replacement needed) | M | [ ] |
-| OS-D-3 | Initialize Go module in consensus/: go.mod, directory structure | XS | [ ] |
-| OS-D-4 | Replace Ed25519 with ML-DSA (Dilithium3) for all validator key operations (KeyGen, Sign, Verify in CometBFT) | L | [ ] |
-| OS-D-5 | Update CometBFT P2P: replace all Ed25519 node identity keys with ML-DSA | M | [ ] |
-| OS-D-6 | Update validator set management: ML-DSA public keys in genesis.json and validator updates | M | [ ] |
-| OS-D-7 | Write consensus unit tests: validator key lifecycle, block signing, vote signing — all using ML-DSA | M | [ ] |
-| OS-D-8 | Write README for consensus/: ML-DSA integration, key format, upgrade path from Ed25519 | S | [ ] |
+| OS-D-1 | Fork DoraFactory PQC-Cosmos into qntm-protocol/node (or start from Cosmos SDK + CometBFT directly) | S | 🔄 |
+| OS-D-2 | Audit fork: grep all Ed25519 references, produce findings map (file, line, replacement needed) | M | 🔄 |
+| OS-D-3 | Initialize Go module in consensus/: go.mod, directory structure | XS | 🔄 |
+| OS-D-4 | Replace Ed25519 with ML-DSA (Dilithium3) for all validator key operations (KeyGen, Sign, Verify in CometBFT) | L | 🔄 |
+| OS-D-5 | Update CometBFT P2P: replace all Ed25519 node identity keys with ML-DSA | M | 🔄 |
+| OS-D-6 | Update validator set management: ML-DSA public keys in genesis.json and validator updates | M | 🔄 |
+| OS-D-7 | Write consensus unit tests: validator key lifecycle, block signing, vote signing — all using ML-DSA | M | 🔄 |
+| OS-D-8 | Write README for consensus/: ML-DSA integration, key format, upgrade path from Ed25519 | S | 🔄 |
 
 ---
 

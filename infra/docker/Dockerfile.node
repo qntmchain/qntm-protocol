@@ -1,0 +1,56 @@
+# Dockerfile.node — QNTM blockchain node
+# Multi-stage build: compile with liboqs, run with minimal dependencies.
+
+# ── Stage 1: Build liboqs ─────────────────────────────────────────────────────
+FROM ubuntu:22.04 AS liboqs-builder
+RUN apt-get update -q && apt-get install -y -q \
+    cmake ninja-build libssl-dev git build-essential \
+    && rm -rf /var/lib/apt/lists/*
+RUN git clone --depth 1 https://github.com/open-quantum-safe/liboqs /tmp/liboqs \
+    && cmake -S /tmp/liboqs -B /tmp/liboqs/build \
+      -GNinja \
+      -DCMAKE_INSTALL_PREFIX=/usr/local \
+      -DBUILD_SHARED_LIBS=ON \
+      -DOQS_BUILD_ONLY_LIB=ON \
+      -DCMAKE_BUILD_TYPE=Release \
+    && cmake --build /tmp/liboqs/build --target install \
+    && rm -rf /tmp/liboqs
+
+# ── Stage 2: Build qntmd ──────────────────────────────────────────────────────
+FROM golang:1.22-bookworm AS go-builder
+COPY --from=liboqs-builder /usr/local/include /usr/local/include
+COPY --from=liboqs-builder /usr/local/lib /usr/local/lib
+RUN ldconfig
+
+WORKDIR /src
+COPY node/go.mod node/go.sum ./node/
+COPY crypto/ ./crypto/
+COPY consensus/ ./consensus/
+
+RUN cd node && go mod download
+
+COPY node/ ./node/
+RUN cd node && CGO_ENABLED=1 go build -o /usr/local/bin/qntmd ./cmd/qntmd
+
+# ── Stage 3: Runtime ──────────────────────────────────────────────────────────
+FROM ubuntu:22.04 AS runtime
+RUN apt-get update -q && apt-get install -y -q ca-certificates libssl3 curl jq \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=liboqs-builder /usr/local/lib/liboqs* /usr/local/lib/
+RUN ldconfig
+COPY --from=go-builder /usr/local/bin/qntmd /usr/local/bin/qntmd
+
+RUN useradd -m -u 1000 qntm
+USER qntm
+WORKDIR /home/qntm
+
+ENV QNTMD_HOME=/home/qntm/.qntmd
+
+EXPOSE 26656 26657 26660 9090 1317
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s \
+  CMD curl -sf http://localhost:26657/health | jq -e '.result.sync_info' > /dev/null || exit 1
+
+ENTRYPOINT ["qntmd"]
+CMD ["start", "--home", "/home/qntm/.qntmd"]

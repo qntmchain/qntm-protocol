@@ -4,9 +4,9 @@
 // specified by NIST for known inputs. These tests catch subtle issues in
 // liboqs integration that functional round-trip tests cannot detect.
 //
-// KAT files are not committed to this repository due to size (~5–50 MB each).
-// Tests are skipped gracefully if KAT files are absent. See testdata/kat/README.md
-// for download instructions.
+// KAT vector files live at tests/nist-vectors/ in the repository root.
+// Tests are skipped gracefully if KAT files are absent.
+// See https://github.com/qntmchain/qntm-protocol/tree/main/tests/nist-vectors
 package crypto_test
 
 import (
@@ -25,7 +25,7 @@ import (
 	"github.com/qntmchain/qntm-protocol/crypto/slhdsa"
 )
 
-const katDir = "testdata/kat"
+const katDir = "../tests/nist-vectors"
 
 // katEntry holds one parsed KAT record.
 type katEntry struct {
@@ -126,7 +126,7 @@ func TestNISTKAT_MLDSA(t *testing.T) {
 			path := filepath.Join(katDir, "mldsa", tc.filename)
 			entries := parseKATFile(t, path)
 			if entries == nil {
-				t.Skipf("KAT file not found: %s (see testdata/kat/README.md)", path)
+				t.Skipf("KAT file not found: %s (see tests/nist-vectors/README.md)", path)
 			}
 
 			for i, e := range entries {
@@ -166,7 +166,7 @@ func TestNISTKAT_FNDSA(t *testing.T) {
 			path := filepath.Join(katDir, "fndsa", tc.filename)
 			entries := parseKATFile(t, path)
 			if entries == nil {
-				t.Skipf("KAT file not found: %s (see testdata/kat/README.md)", path)
+				t.Skipf("KAT file not found: %s (see tests/nist-vectors/README.md)", path)
 			}
 
 			for i, e := range entries {
@@ -206,7 +206,7 @@ func TestNISTKAT_MLKEM(t *testing.T) {
 			path := filepath.Join(katDir, "mlkem", tc.filename)
 			entries := parseKATFile(t, path)
 			if entries == nil {
-				t.Skipf("KAT file not found: %s (see testdata/kat/README.md)", path)
+				t.Skipf("KAT file not found: %s (see tests/nist-vectors/README.md)", path)
 			}
 
 			for i, e := range entries {
@@ -246,7 +246,7 @@ func TestNISTKAT_SLHDSA(t *testing.T) {
 			path := filepath.Join(katDir, "slhdsa", tc.filename)
 			entries := parseKATFile(t, path)
 			if entries == nil {
-				t.Skipf("KAT file not found: %s (see testdata/kat/README.md)", path)
+				t.Skipf("KAT file not found: %s (see tests/nist-vectors/README.md)", path)
 			}
 
 			for i, e := range entries {

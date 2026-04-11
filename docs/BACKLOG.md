@@ -88,17 +88,17 @@ Items marked [x] are done and committed. Start each session from the first [ ] i
 
 | ID | Task | Size | Status |
 |---|---|---|---|
-| OS-E-1 | Initialize Go module in node/: go.mod, cmd/qntmd/ entry point | S | 🔄 |
-| OS-E-2 | Replace transaction signature scheme: FN-DSA (Falcon-512) for all user transaction signing | L | 🔄 |
-| OS-E-3 | Integrate ML-KEM (Kyber-768) for node-to-node TLS: replace ECDH key exchange in P2P layer | M | 🔄 |
-| OS-E-4 | Integrate Ethermint for EVM compatibility: full Solidity/Vyper contract execution | L | 🔄 |
-| OS-E-5 | Configure genesis.json: chain ID (qntm-testnet-1), initial validator set, token params (QNTM, 18 decimals) | M | 🔄 |
-| OS-E-6 | Implement PQC-compatible address format: ML-DSA public key → bech32 address (qntm1...) | M | 🔄 |
-| OS-E-7 | Implement mempool validation: reject transactions with non-PQC signatures | S | 🔄 |
-| OS-E-8 | Write node integration tests: full transaction lifecycle (keygen → sign → broadcast → confirm) | M | 🔄 |
-| OS-E-9 | Write node setup guide (docs/guides/node-setup.md): binary install, config, running a full node | M | 🔄 |
-| OS-E-10 | Write validator guide (docs/guides/validator-guide.md): key generation, staking, monitoring | M | 🔄 |
-| OS-E-11 | Write README for node/: architecture overview, quick start, build instructions | M | 🔄 |
+| OS-E-1 | Initialize Go module in node/: go.mod, cmd/qntmd/ entry point | S | [x] |
+| OS-E-2 | Replace transaction signature scheme: FN-DSA (Falcon-512) for all user transaction signing | L | [x] |
+| OS-E-3 | Integrate ML-KEM (Kyber-768) for node-to-node TLS: replace ECDH key exchange in P2P layer | M | [x] |
+| OS-E-4 | Integrate Ethermint for EVM compatibility: full Solidity/Vyper contract execution | L | [x] |
+| OS-E-5 | Configure genesis.json: chain ID (qntm-testnet-1), initial validator set, token params (QNTM, 18 decimals) | M | [x] |
+| OS-E-6 | Implement PQC-compatible address format: ML-DSA public key → bech32 address (qntm1...) | M | [x] |
+| OS-E-7 | Implement mempool validation: reject transactions with non-PQC signatures | S | [x] |
+| OS-E-8 | Write node integration tests: full transaction lifecycle (keygen → sign → broadcast → confirm) | M | [x] |
+| OS-E-9 | Write node setup guide (docs/guides/node-setup.md): binary install, config, running a full node | M | [x] |
+| OS-E-10 | Write validator guide (docs/guides/validator-guide.md): key generation, staking, monitoring | M | [x] |
+| OS-E-11 | Write README for node/: architecture overview, quick start, build instructions | M | [x] |
 
 ---
 

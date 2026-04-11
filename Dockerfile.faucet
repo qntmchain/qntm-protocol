@@ -39,10 +39,11 @@ RUN CGO_ENABLED=0 go build \
         .
 
 # ── Stage 3: Distroless runtime ───────────────────────────────────────────────
-# Pull qntmd + its shared libraries from the node image so we don't rebuild.
-# This requires `docker build` to be run after qntm/node:latest is available
-# (init-testnet.sh builds the node image first).
-FROM qntm/node:latest AS node-image
+# NODE_IMAGE controls which node image to pull qntmd + shared libs from.
+# Local dev default: qntm/node:latest (built by init-testnet.sh first).
+# CI override: ghcr.io/qntmchain/qntm-node:<version> (passed via --build-arg).
+ARG NODE_IMAGE=qntm/node:latest
+FROM ${NODE_IMAGE} AS node-image
 
 FROM gcr.io/distroless/base-debian12:nonroot AS runtime
 

@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+# liboqs version must match Dockerfile.node and Dockerfile.wasm-build.
+env:
+  LIBOQS_TAG: "0.10.1"
+
 jobs:
   # ── Go: node ─────────────────────────────────────────────────────────────────
   go-node:
@@ -20,6 +24,35 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Cache liboqs build
+        id: cache-liboqs
+        uses: actions/cache@v4
+        with:
+          path: /tmp/liboqs-installed
+          key: liboqs-${{ env.LIBOQS_TAG }}-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Build and install liboqs
+        if: steps.cache-liboqs.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends cmake ninja-build libssl-dev git
+          git clone --branch "$LIBOQS_TAG" --depth 1 \
+            https://github.com/open-quantum-safe/liboqs /tmp/liboqs-src
+          cmake -S /tmp/liboqs-src -B /tmp/liboqs-src/build \
+            -GNinja \
+            -DCMAKE_INSTALL_PREFIX=/tmp/liboqs-installed \
+            -DBUILD_SHARED_LIBS=ON \
+            -DOQS_BUILD_ONLY_LIB=ON \
+            -DOQS_DIST_BUILD=ON \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/liboqs-src/build --target install -- -j"$(nproc)"
+
+      - name: Install liboqs system-wide
+        run: |
+          sudo cp -r /tmp/liboqs-installed/include/* /usr/local/include/
+          sudo cp -r /tmp/liboqs-installed/lib/*     /usr/local/lib/
+          sudo ldconfig
+
       - uses: actions/setup-go@v5
         with:
           go-version-file: node/go.mod
@@ -30,10 +63,10 @@ jobs:
         run: go vet ./...
 
       - name: Build
-        run: go build ./cmd/qntmd
+        run: CGO_ENABLED=1 go build ./cmd/qntmd
 
       - name: Test
-        run: go test -race -timeout 120s ./...
+        run: CGO_ENABLED=1 go test -race -timeout 120s ./...
 
   # ── Go: crypto ────────────────────────────────────────────────────────────────
   go-crypto:
@@ -45,17 +78,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install liboqs (CGO dependency)
+      - name: Cache liboqs build
+        id: cache-liboqs
+        uses: actions/cache@v4
+        with:
+          path: /tmp/liboqs-installed
+          key: liboqs-${{ env.LIBOQS_TAG }}-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Build and install liboqs
+        if: steps.cache-liboqs.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y cmake ninja-build libssl-dev
-          git clone --depth 1 https://github.com/open-quantum-safe/liboqs /tmp/liboqs
-          cmake -S /tmp/liboqs -B /tmp/liboqs/build \
+          sudo apt-get install -y --no-install-recommends cmake ninja-build libssl-dev git
+          git clone --branch "$LIBOQS_TAG" --depth 1 \
+            https://github.com/open-quantum-safe/liboqs /tmp/liboqs-src
+          cmake -S /tmp/liboqs-src -B /tmp/liboqs-src/build \
             -GNinja \
-            -DCMAKE_INSTALL_PREFIX=/usr/local \
+            -DCMAKE_INSTALL_PREFIX=/tmp/liboqs-installed \
             -DBUILD_SHARED_LIBS=ON \
-            -DOQS_BUILD_ONLY_LIB=ON
-          sudo cmake --build /tmp/liboqs/build --target install
+            -DOQS_BUILD_ONLY_LIB=ON \
+            -DOQS_DIST_BUILD=ON \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/liboqs-src/build --target install -- -j"$(nproc)"
+
+      - name: Install liboqs system-wide
+        run: |
+          sudo cp -r /tmp/liboqs-installed/include/* /usr/local/include/
+          sudo cp -r /tmp/liboqs-installed/lib/*     /usr/local/lib/
+          sudo ldconfig
 
       - uses: actions/setup-go@v5
         with:
@@ -67,13 +117,10 @@ jobs:
         run: go vet ./...
 
       - name: Build
-        run: go build ./...
+        run: CGO_ENABLED=1 go build ./...
 
       - name: Test
-        run: go test -race -timeout 300s ./...
-        env:
-          # KAT tests skip gracefully when files are absent — standard run is fine.
-          CGO_ENABLED: "1"
+        run: CGO_ENABLED=1 go test -race -timeout 300s ./...
 
   # ── Go: consensus ─────────────────────────────────────────────────────────────
   go-consensus:
@@ -85,6 +132,35 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Cache liboqs build
+        id: cache-liboqs
+        uses: actions/cache@v4
+        with:
+          path: /tmp/liboqs-installed
+          key: liboqs-${{ env.LIBOQS_TAG }}-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Build and install liboqs
+        if: steps.cache-liboqs.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends cmake ninja-build libssl-dev git
+          git clone --branch "$LIBOQS_TAG" --depth 1 \
+            https://github.com/open-quantum-safe/liboqs /tmp/liboqs-src
+          cmake -S /tmp/liboqs-src -B /tmp/liboqs-src/build \
+            -GNinja \
+            -DCMAKE_INSTALL_PREFIX=/tmp/liboqs-installed \
+            -DBUILD_SHARED_LIBS=ON \
+            -DOQS_BUILD_ONLY_LIB=ON \
+            -DOQS_DIST_BUILD=ON \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/liboqs-src/build --target install -- -j"$(nproc)"
+
+      - name: Install liboqs system-wide
+        run: |
+          sudo cp -r /tmp/liboqs-installed/include/* /usr/local/include/
+          sudo cp -r /tmp/liboqs-installed/lib/*     /usr/local/lib/
+          sudo ldconfig
+
       - uses: actions/setup-go@v5
         with:
           go-version-file: consensus/go.mod
@@ -95,10 +171,10 @@ jobs:
         run: go vet ./...
 
       - name: Build
-        run: go build ./...
+        run: CGO_ENABLED=1 go build ./...
 
       - name: Test
-        run: go test -race -timeout 120s ./...
+        run: CGO_ENABLED=1 go test -race -timeout 120s ./...
 
   # ── Go: wallet/go ─────────────────────────────────────────────────────────────
   go-wallet:
@@ -110,6 +186,35 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Cache liboqs build
+        id: cache-liboqs
+        uses: actions/cache@v4
+        with:
+          path: /tmp/liboqs-installed
+          key: liboqs-${{ env.LIBOQS_TAG }}-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Build and install liboqs
+        if: steps.cache-liboqs.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends cmake ninja-build libssl-dev git
+          git clone --branch "$LIBOQS_TAG" --depth 1 \
+            https://github.com/open-quantum-safe/liboqs /tmp/liboqs-src
+          cmake -S /tmp/liboqs-src -B /tmp/liboqs-src/build \
+            -GNinja \
+            -DCMAKE_INSTALL_PREFIX=/tmp/liboqs-installed \
+            -DBUILD_SHARED_LIBS=ON \
+            -DOQS_BUILD_ONLY_LIB=ON \
+            -DOQS_DIST_BUILD=ON \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/liboqs-src/build --target install -- -j"$(nproc)"
+
+      - name: Install liboqs system-wide
+        run: |
+          sudo cp -r /tmp/liboqs-installed/include/* /usr/local/include/
+          sudo cp -r /tmp/liboqs-installed/lib/*     /usr/local/lib/
+          sudo ldconfig
+
       - uses: actions/setup-go@v5
         with:
           go-version-file: wallet/go/go.mod
@@ -117,13 +222,13 @@ jobs:
           cache-dependency-path: wallet/go/go.sum
 
       - name: Vet
-        run: go vet ./...
+        run: CGO_ENABLED=1 go vet ./...
 
       - name: Build
-        run: go build ./...
+        run: CGO_ENABLED=1 go build ./...
 
       - name: Test
-        run: go test -race -timeout 120s ./...
+        run: CGO_ENABLED=1 go test -race -timeout 120s ./...
 
   # ── TypeScript: btc-checker ───────────────────────────────────────────────────
   ts-btc-checker:
@@ -157,37 +262,23 @@ jobs:
   ts-wallet:
     name: TypeScript / wallet
     runs-on: ubuntu-latest
-    # Skip if wallet/typescript not yet initialized (no package.json)
     defaults:
       run:
         working-directory: wallet/typescript
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check if initialized
-        id: check
-        run: |
-          if [ -f package.json ]; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: actions/setup-node@v4
-        if: steps.check.outputs.exists == 'true'
         with:
           node-version: 20
           cache: npm
           cache-dependency-path: wallet/typescript/package-lock.json
 
       - name: Install
-        if: steps.check.outputs.exists == 'true'
         run: npm ci
 
       - name: Type-check
-        if: steps.check.outputs.exists == 'true'
         run: npx tsc --noEmit
 
       - name: Test
-        if: steps.check.outputs.exists == 'true'
         run: npm test

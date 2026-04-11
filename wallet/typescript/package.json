@@ -1,6 +1,6 @@
 {
   "name": "@qntmchain/wallet-sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "QNTM post-quantum wallet SDK — browser and Node.js compatible",
   "main": "dist/index.cjs",
   "module": "dist/index.js",

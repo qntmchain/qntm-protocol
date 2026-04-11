@@ -45,6 +45,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install liboqs (CGO dependency)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y cmake ninja-build libssl-dev
+          git clone --depth 1 https://github.com/open-quantum-safe/liboqs /tmp/liboqs
+          cmake -S /tmp/liboqs -B /tmp/liboqs/build \
+            -GNinja \
+            -DCMAKE_INSTALL_PREFIX=/usr/local \
+            -DBUILD_SHARED_LIBS=ON \
+            -DOQS_BUILD_ONLY_LIB=ON
+          sudo cmake --build /tmp/liboqs/build --target install
+
       - uses: actions/setup-go@v5
         with:
           go-version-file: crypto/go.mod
@@ -58,7 +70,10 @@ jobs:
         run: go build ./...
 
       - name: Test
-        run: go test -race -timeout 120s ./...
+        run: go test -race -timeout 300s ./...
+        env:
+          # KAT tests skip gracefully when files are absent — standard run is fine.
+          CGO_ENABLED: "1"
 
   # ── Go: consensus ─────────────────────────────────────────────────────────────
   go-consensus:

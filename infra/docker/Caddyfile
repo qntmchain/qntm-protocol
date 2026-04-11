@@ -1,0 +1,68 @@
+# QNTM Testnet — Caddy reverse proxy
+# One entry point. All services behind a single Cloudflare tunnel.
+#
+# DNS: testnet.qntmchain.ai → Cloudflare Tunnel → this Caddy instance
+#
+# Path routing:
+#   /rpc         EVM JSON-RPC (MetaMask, ethers.js, Hardhat, Foundry)
+#   /rpc/ws      WebSocket EVM JSON-RPC
+#   /cosmos      Cosmos Tendermint RPC (qntmd CLI, SDK)
+#   /api         Cosmos REST API (LCD)
+#   /grpc        gRPC-Web proxy (browser gRPC)
+#   /faucet      Testnet token faucet
+#   /explorer    Block explorer (BigDipper)
+#   /            Redirect to qntmchain.ai
+
+{
+    # Disable auto-HTTPS — Cloudflare Tunnel terminates TLS
+    auto_https off
+    admin off
+}
+
+:80 {
+    # ── EVM JSON-RPC ─────────────────────────────────────────────────────────────
+    # Port 8545 on validator-0 (Ethermint EVM JSON-RPC)
+    # Compatible with MetaMask, ethers.js, web3.js, Hardhat, Foundry, Remix
+    handle_path /rpc {
+        reverse_proxy validator-0:8545
+    }
+
+    # EVM WebSocket — strip /rpc/ws prefix, proxy to ws port
+    handle /rpc/ws {
+        reverse_proxy validator-0:8546
+    }
+
+    # ── Cosmos RPC (Tendermint) ──────────────────────────────────────────────────
+    # Port 26657 — used by qntmd CLI, Cosmos SDK tooling
+    handle_path /cosmos* {
+        reverse_proxy validator-0:26657
+    }
+
+    # ── Cosmos REST API (LCD) ────────────────────────────────────────────────────
+    # Port 1317 — REST queries, block lookups, account info
+    handle_path /api* {
+        reverse_proxy validator-0:1317
+    }
+
+    # ── Faucet ───────────────────────────────────────────────────────────────────
+    # Port 8080 — GET /request?address=qntm1...
+    handle_path /faucet* {
+        reverse_proxy faucet:8080
+    }
+
+    # ── Block Explorer ───────────────────────────────────────────────────────────
+    # Port 3000 — BigDipper Next.js app
+    handle /explorer* {
+        reverse_proxy explorer:3000
+    }
+
+    # ── Root redirect ────────────────────────────────────────────────────────────
+    handle / {
+        redir https://qntmchain.ai/build permanent
+    }
+
+    # ── Health check ─────────────────────────────────────────────────────────────
+    handle /health {
+        respond "ok" 200
+    }
+}

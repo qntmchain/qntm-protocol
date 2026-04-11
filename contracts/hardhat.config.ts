@@ -17,7 +17,7 @@ const config: HardhatUserConfig = {
     },
     // QNTM testnet
     qntm_testnet: {
-      url: process.env.QNTM_RPC_URL ?? "https://rpc.testnet.qntmchain.ai",
+      url: process.env.QNTM_RPC_URL ?? "https://testnet.qntmchain.ai/rpc",
       chainId: 7777,
       accounts: process.env.DEPLOYER_PRIVATE_KEY
         ? [process.env.DEPLOYER_PRIVATE_KEY]
@@ -41,8 +41,8 @@ const config: HardhatUserConfig = {
         network: "qntm_testnet",
         chainId: 7777,
         urls: {
-          apiURL: "https://explorer.testnet.qntmchain.ai/api",
-          browserURL: "https://explorer.testnet.qntmchain.ai",
+          apiURL: "https://testnet.qntmchain.ai/explorer/api",
+          browserURL: "https://testnet.qntmchain.ai/explorer",
         },
       },
     ],

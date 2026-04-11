@@ -39,10 +39,10 @@ Items marked [x] are done and committed. Start each session from the first [ ] i
 | ID | Task | Size | Status |
 |---|---|---|---|
 | OS-B-1 | Implement Cloudflare Worker backend: address type detection, quantum risk scoring, Mempool.space API, CORS, 5-min cache | M | [x] |
-| OS-B-2 | Write unit tests for worker: all address types (P2PKH, P2SH, P2WPKH, P2TR, P2PK), risk levels, error paths | M | 🔄 |
+| OS-B-2 | Write unit tests for worker: all address types (P2PKH, P2SH, P2WPKH, P2TR, P2PK), risk levels, error paths | M | [x] |
 | OS-B-3 | Add wrangler.toml deploy config and document deployment steps | XS | [x] |
-| OS-B-4 | Write API documentation: endpoint spec, request/response shape, risk level definitions | S | 🔄 |
-| OS-B-5 | Write README for tools/btc-checker: what it does, how to deploy, how to call the API | S | 🔄 |
+| OS-B-4 | Write API documentation: endpoint spec, request/response shape, risk level definitions | S | [x] |
+| OS-B-5 | Write README for tools/btc-checker: what it does, how to deploy, how to call the API | S | [x] |
 
 ---
 

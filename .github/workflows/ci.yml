@@ -28,7 +28,7 @@ jobs:
 
       - name: Cache liboqs build
         id: cache-liboqs
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: /tmp/liboqs-installed
           key: liboqs-${{ env.LIBOQS_TAG }}-${{ runner.os }}-${{ runner.arch }}
@@ -82,7 +82,7 @@ jobs:
 
       - name: Cache liboqs build
         id: cache-liboqs
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: /tmp/liboqs-installed
           key: liboqs-${{ env.LIBOQS_TAG }}-${{ runner.os }}-${{ runner.arch }}
@@ -136,7 +136,7 @@ jobs:
 
       - name: Cache liboqs build
         id: cache-liboqs
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: /tmp/liboqs-installed
           key: liboqs-${{ env.LIBOQS_TAG }}-${{ runner.os }}-${{ runner.arch }}
@@ -190,7 +190,7 @@ jobs:
 
       - name: Cache liboqs build
         id: cache-liboqs
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: /tmp/liboqs-installed
           key: liboqs-${{ env.LIBOQS_TAG }}-${{ runner.os }}-${{ runner.arch }}

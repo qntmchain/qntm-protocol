@@ -1,0 +1,36 @@
+root = true
+
+# ── Default ───────────────────────────────────────────────────────────────────
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# ── Go: tabs, width 4 (gofmt standard) ───────────────────────────────────────
+[*.go]
+indent_style = tab
+indent_size = 4
+
+# ── TypeScript / JavaScript / JSON / YAML ─────────────────────────────────────
+[*.{ts,tsx,js,jsx,json,yml,yaml}]
+indent_style = space
+indent_size = 2
+
+# ── Solidity ──────────────────────────────────────────────────────────────────
+[*.sol]
+indent_style = space
+indent_size = 4
+
+# ── Markdown ──────────────────────────────────────────────────────────────────
+[*.md]
+trim_trailing_whitespace = false
+
+# ── Makefile: must use tabs ───────────────────────────────────────────────────
+[Makefile]
+indent_style = tab
+
+# ── Shell scripts ─────────────────────────────────────────────────────────────
+[*.sh]
+indent_style = space
+indent_size = 2

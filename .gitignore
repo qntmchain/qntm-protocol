@@ -1,0 +1,83 @@
+# ── Go ────────────────────────────────────────────────────────────────────────
+# Compiled binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+qntmd
+/node/qntmd
+/node/cmd/qntmd/qntmd
+
+# Test binary, coverage, profiles
+*.test
+*.out
+coverage.out
+coverage.html
+cpu.prof
+mem.prof
+trace.out
+
+# Go build cache (not committed)
+/vendor/
+
+# ── TypeScript / Node ─────────────────────────────────────────────────────────
+node_modules/
+dist/
+.next/
+.nuxt/
+.output/
+*.tsbuildinfo
+
+# Wrangler build output
+.wrangler/
+.dev.vars
+
+# ── Secrets & credentials ─────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+.secrets/
+keystore/
+
+# Wallet seed phrases and private keys — never commit these
+*.seed
+*.mnemonic
+validator_key.json
+node_key.json
+priv_validator_key.json
+
+# ── Build artifacts ───────────────────────────────────────────────────────────
+build/
+bin/
+out/
+target/
+*.wasm
+
+# Hardhat
+contracts/artifacts/
+contracts/cache/
+contracts/typechain-types/
+
+# ── OS / editor ───────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+*.iml
+
+# ── Test results ──────────────────────────────────────────────────────────────
+tests/results/
+junit.xml
+report.html
+
+# ── Dependency audit / lock (keep go.sum and package-lock.json committed) ─────
+# go.sum → committed (provenance)
+# package-lock.json → committed (provenance)

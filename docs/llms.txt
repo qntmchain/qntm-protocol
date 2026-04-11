@@ -61,9 +61,9 @@ NIST compliance: FIPS 203, 204, 205, 206 implemented via liboqs (Open Quantum Sa
 
 ## Testnet
 
-- RPC: https://rpc.testnet.qntmchain.ai
-- Faucet: https://faucet.testnet.qntmchain.ai (100 QNTM/day per GitHub account)
-- Explorer: https://explorer.testnet.qntmchain.ai
+- RPC: https://testnet.qntmchain.ai/rpc
+- Faucet: https://testnet.qntmchain.ai/faucet (100 QNTM/day per GitHub account)
+- Explorer: https://testnet.qntmchain.ai/explorer
 - Local: docker compose -f infra/docker/docker-compose.yml up -d
 
 ## Developer Quick Start
@@ -77,7 +77,7 @@ cd node && go build ./cmd/qntmd
 
 # Connect to testnet
 qntmd config chain-id qntm-testnet-1
-qntmd config node https://rpc.testnet.qntmchain.ai
+qntmd config node https://testnet.qntmchain.ai/rpc
 
 # Create an account (FN-DSA-512 signing key)
 qntmd keys add mykey --algo fn-dsa-512

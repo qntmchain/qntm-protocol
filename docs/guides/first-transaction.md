@@ -12,7 +12,7 @@ post-quantum signed transaction on the testnet. No crypto background required.
 
 Before you can send anything, you need testnet QNTM.
 
-1. Open: https://faucet.testnet.qntmchain.ai
+1. Open: https://testnet.qntmchain.ai/faucet
 2. Enter your GitHub account to log in (no new account needed)
 3. You'll receive 100 QNTM. Keep this page open — we'll need your address.
 
@@ -71,7 +71,7 @@ Create `balance.js` (replace the address with yours):
 import { queryBalance } from '@qntmchain/wallet-sdk';
 
 const balances = await queryBalance(
-  'https://rpc.testnet.qntmchain.ai',
+  'https://testnet.qntmchain.ai/rpc',
   'qntm1YOUR_ADDRESS_HERE'
 );
 
@@ -99,7 +99,7 @@ import { keyFromMnemonic, signSend, broadcast, queryBalance } from '@qntmchain/w
 // Paste YOUR mnemonic from Step 3:
 const MNEMONIC = 'abandon ability able about above absent ...';
 const RECIPIENT = 'qntm1qntmfoundation000000000000000000foundation';
-const NODE_RPC = 'https://rpc.testnet.qntmchain.ai';
+const NODE_RPC = 'https://testnet.qntmchain.ai/rpc';
 
 async function main() {
   // Restore wallet from mnemonic
@@ -142,7 +142,7 @@ async function main() {
   console.log('');
   console.log('=== TRANSACTION CONFIRMED ===');
   console.log('TX hash:', result.txHash);
-  console.log('View on explorer: https://explorer.testnet.qntmchain.ai/tx/' + result.txHash);
+  console.log('View on explorer: https://testnet.qntmchain.ai/explorer/tx/' + result.txHash);
 }
 
 main().catch(console.error);
@@ -162,7 +162,7 @@ Broadcasting...
 
 === TRANSACTION CONFIRMED ===
 TX hash: A1B2C3D4E5F6...
-View on explorer: https://explorer.testnet.qntmchain.ai/tx/A1B2C3D4E5F6...
+View on explorer: https://testnet.qntmchain.ai/explorer/tx/A1B2C3D4E5F6...
 ```
 
 ---

@@ -52,16 +52,16 @@ Items marked [x] are done and committed. Start each session from the first [ ] i
 
 | ID | Task | Size | Status |
 |---|---|---|---|
-| OS-C-1 | Initialize Go module in crypto/: go.mod with module path github.com/qntmchain/qntm-protocol/crypto | XS | 🔄 |
-| OS-C-2 | Integrate oqs-go as dependency: pin to audited release SHA in go.sum | S | 🔄 |
-| OS-C-3 | Implement ML-DSA (FIPS 204 / Dilithium3) wrapper: KeyGen, Sign, Verify — with NIST test vector validation | M | 🔄 |
-| OS-C-4 | Implement FN-DSA (FIPS 206 / Falcon-512) wrapper: KeyGen, Sign, Verify — with NIST test vector validation | M | 🔄 |
-| OS-C-5 | Implement ML-KEM (FIPS 203 / Kyber-768) wrapper: KeyGen, Encapsulate, Decapsulate — with NIST test vector validation | M | 🔄 |
-| OS-C-6 | Implement SLH-DSA (FIPS 205 / SPHINCS+) wrapper for future use: KeyGen, Sign, Verify | M | 🔄 |
-| OS-C-7 | Write NIST test vector validation suite: load official NIST KAT files, assert all outputs match | M | 🔄 |
-| OS-C-8 | Write benchmark suite: key generation, signing, verification latency for all algorithms at all security levels | S | 🔄 |
-| OS-C-9 | Write README for crypto/: algorithm selection rationale, FIPS references, usage examples | S | 🔄 |
-| OS-C-10 | Verify no timing side-channels: use constant-time comparison throughout, document in code | M | 🔄 |
+| OS-C-1 | Initialize Go module in crypto/: go.mod with module path github.com/qntmchain/qntm-protocol/crypto | XS | [x] |
+| OS-C-2 | Integrate oqs-go as dependency: pin to audited release SHA in go.sum | S | [x] |
+| OS-C-3 | Implement ML-DSA (FIPS 204 / Dilithium3) wrapper: KeyGen, Sign, Verify — with NIST test vector validation | M | [x] |
+| OS-C-4 | Implement FN-DSA (FIPS 206 / Falcon-512) wrapper: KeyGen, Sign, Verify — with NIST test vector validation | M | [x] |
+| OS-C-5 | Implement ML-KEM (FIPS 203 / Kyber-768) wrapper: KeyGen, Encapsulate, Decapsulate — with NIST test vector validation | M | [x] |
+| OS-C-6 | Implement SLH-DSA (FIPS 205 / SPHINCS+) wrapper for future use: KeyGen, Sign, Verify | M | [x] |
+| OS-C-7 | Write NIST test vector validation suite: load official NIST KAT files, assert all outputs match | M | [x] |
+| OS-C-8 | Write benchmark suite: key generation, signing, verification latency for all algorithms at all security levels | S | [x] |
+| OS-C-9 | Write README for crypto/: algorithm selection rationale, FIPS references, usage examples | S | [x] |
+| OS-C-10 | Verify no timing side-channels: use constant-time comparison throughout, document in code | M | [x] |
 
 ---
 
@@ -108,15 +108,10 @@ Items marked [x] are done and committed. Start each session from the first [ ] i
 
 | ID | Task | Size | Status |
 |---|---|---|---|
-| OS-F-1 | Provision 3 Hetzner VPS nodes for testnet (CAX11, 2vCPU/4GB ARM, ~€3.79/mo each) | S | [ ] |
-| OS-F-2 | Write Ansible or shell deploy scripts: install binary, configure, start service, enable log rotation | M | [ ] |
-| OS-F-3 | Configure persistent peers and seed nodes in config.toml | S | [ ] |
-| OS-F-4 | Deploy 3-node testnet: genesis, peer connections, confirm consensus producing blocks | M | [ ] |
-| OS-F-5 | Deploy faucet: GitHub OAuth → drip 100 QNTM/day per account (Go backend) | M | [ ] |
-| OS-F-6 | Deploy block explorer: Mintscan fork or BigDipper — configured for QNTM chain | M | [ ] |
-| OS-F-7 | Write public testnet page (docs/guides/testnet.md): endpoints, faucet link, explorer link | S | [ ] |
-| OS-F-8 | Confirm testnet stable: 30 days continuous operation, no unplanned downtime | L | [ ] |
-| OS-F-9 | Write llms.txt and llms-full.txt: LLM-readable protocol summary at qntmchain.ai/.well-known/ — canonical source in docs/llms.txt, deployed with website | S | [ ] |
+| OS-F-1 | Write Ansible or shell deploy scripts: install binary, configure, start service, enable log rotation | M | [ ] |
+| OS-F-2 | Deploy faucet Go backend: GitHub OAuth → drip 100 QNTM/day per account | M | [ ] |
+| OS-F-3 | Write public testnet page (docs/guides/testnet.md): endpoints, faucet link, explorer link | S | [ ] |
+| OS-F-4 | Write llms.txt and llms-full.txt: LLM-readable protocol summary at qntmchain.ai/.well-known/ — canonical source in docs/llms.txt, deployed with website | S | [ ] |
 
 ---
 
@@ -187,17 +182,16 @@ Items marked [x] are done and committed. Start each session from the first [ ] i
 | OS-J-5 | Integrate syft SBOM generation in CI: generate SBOM on every release tag | S | [ ] |
 | OS-J-6 | Write initial protocol security report (publish open — summary only, no exploit code) | L | [ ] |
 | OS-J-7 | Add OpenTimestamps (.ots) generation for every release: certify binary + SBOM + security report | S | [ ] |
-| OS-J-8 | Write Immunefi bug bounty listing (ready to submit at mainnet launch, $100K minimum pool) | M | [ ] |
-| OS-J-9 | Write external audit RFP: Trail of Bits, NCC Group, Kudelski — ready to send after seed funding | S | [ ] |
 
 ---
 
 ## Backlog Stats
 
-Total tasks: 96
+Total tasks: 89
 Bundles: 10 (OS-A through OS-J)
 Done: 18 tasks (OS-A-1 through OS-A-16, OS-B-1 through OS-B-5)
-Open: 78 tasks
+Open: 71 tasks
+Note: 7 infrastructure/business ops tasks migrated to qntm-ops/docs/bundles/testnet-ops.md
 
 Estimated weeks to testnet (OS-A + OS-B + OS-C + OS-D + OS-E + OS-F): 10 to 16 weeks solo
 Estimated weeks to full open-source release (all bundles): 24 to 36 weeks

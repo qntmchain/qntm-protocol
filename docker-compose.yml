@@ -34,6 +34,8 @@ x-node-common: &node-common
   restart: unless-stopped
   networks:
     - qntm-testnet
+  security_opt:
+    - no-new-privileges:true
 
 services:
   # ── Validator nodes ──────────────────────────────────────────────────────────
@@ -94,6 +96,11 @@ services:
       - CHAIN_ID=qntm-testnet-1
       - FAUCET_KEY=faucet-key
       - FAUCET_ACCOUNT_NUMBER=1
+      - RATE_LIMIT_FILE=/home/qntm/.qntmd/rate-limit.json
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     depends_on:
       - validator-0
     healthcheck:
@@ -118,11 +125,17 @@ services:
     restart: unless-stopped
     networks:
       - qntm-rp       # receives from infra-caddy
-      - qntm-testnet  # reaches validators, faucet, explorer
+      - qntm-testnet  # reaches validators, faucet
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
     # Uncomment for standalone operation (without qntm-infra):
     # ports:
     #   - "80:80"

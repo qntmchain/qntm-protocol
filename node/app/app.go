@@ -379,11 +379,15 @@ func NewQNTMApp(
 	// The standard Cosmos SDK ante chain handles signature verification,
 	// fee deduction, and sequence checking.
 	//
-	// PQC enforcement: When QNTM_ENFORCE_PQC=true, the PQCSigDecorator
-	// is prepended to reject any non-FN-DSA-512 signatures. This requires
-	// the CometBFT PQC fork (OS-K-2) to be applied so that validator and
-	// user keys use FN-DSA. Until then, standard Ed25519/secp256k1 keys
-	// are accepted.
+	// PQC enforcement is ON by default. Set QNTM_ENFORCE_PQC=false only during
+	// initial testnet bootstrapping before the CometBFT PQC fork (OS-K-2) is
+	// applied. Running with PQC disabled in production is a security failure.
+	pqcDisabled := os.Getenv("QNTM_ENFORCE_PQC") == "false"
+	if pqcDisabled {
+		logger.Error("SECURITY WARNING: PQC signature enforcement is DISABLED (QNTM_ENFORCE_PQC=false). " +
+			"Classical signatures (Ed25519, secp256k1) are accepted. " +
+			"This must not be used in production.")
+	}
 
 	anteHandler, err := authante.NewAnteHandler(
 		authante.HandlerOptions{
@@ -398,8 +402,8 @@ func NewQNTMApp(
 		panic(err)
 	}
 
-	// PQC gate: prepend FN-DSA enforcement when enabled
-	if os.Getenv("QNTM_ENFORCE_PQC") == "true" {
+	// PQC gate: prepend FN-DSA enforcement unless explicitly disabled
+	if !pqcDisabled {
 		pqcDecorator := ante.NewPQCSigDecorator()
 		pqcHandler := sdk.ChainAnteDecorators(pqcDecorator)
 		originalHandler := anteHandler

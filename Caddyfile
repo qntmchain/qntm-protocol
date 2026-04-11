@@ -1,16 +1,33 @@
 # QNTM Protocol — Reverse Proxy (path router for protocol services)
-# Receives traffic from infra-caddy on qntm-rp network.
-# Routes by path to internal services on qntm-testnet network.
 #
-# Standalone: uncomment ports in docker-compose.yml.
-# Production: infra-caddy routes testnet.qntmchain.ai/* here (minus /execute).
+# Deployment model: this Caddy runs inside Docker on the qntm-rp network.
+# TLS termination happens at the edge (infra-caddy). Traffic arrives here
+# over the internal qntm-rp Docker network — HTTP-only is correct and
+# intentional. Do not remove auto_https off for this deployment.
+#
+# Standalone: uncomment ports in docker-compose.yml and remove auto_https off
+# so Caddy can obtain Let's Encrypt certificates directly.
 
 {
+    # auto_https off: TLS terminates at infra-caddy (the edge proxy).
+    # Remove for standalone operation outside qntm-infra.
     auto_https off
     admin off
 }
 
 http://testnet.qntmchain.ai {
+
+    # Security headers — applied to all responses regardless of upstream.
+    header {
+        X-Content-Type-Options     "nosniff"
+        X-Frame-Options            "DENY"
+        Referrer-Policy            "strict-origin-when-cross-origin"
+        # HSTS is set here so it passes through the infra-caddy TLS terminator
+        # and reaches browsers even though this hop is HTTP.
+        Strict-Transport-Security  "max-age=63072000; includeSubDomains; preload"
+        -Server
+    }
+
     # EVM JSON-RPC — MetaMask, ethers.js, Hardhat, Foundry, Remix
     handle_path /rpc {
         reverse_proxy validator-0:8545
@@ -34,11 +51,6 @@ http://testnet.qntmchain.ai {
     # Faucet
     handle_path /faucet* {
         reverse_proxy faucet:8080
-    }
-
-    # Block explorer
-    handle /explorer* {
-        reverse_proxy explorer:3000
     }
 
     handle /health {

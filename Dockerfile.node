@@ -34,7 +34,7 @@ RUN git clone --branch "${LIBOQS_TAG}" --depth 1 \
     && rm -rf /tmp/liboqs
 
 # ── Stage 2: Build qntmd + static healthcheck ────────────────────────────────
-FROM golang:1.22-bookworm AS go-builder
+FROM golang:1.26-bookworm AS go-builder
 
 COPY --from=liboqs-builder /usr/local/include /usr/local/include
 COPY --from=liboqs-builder /usr/local/lib     /usr/local/lib

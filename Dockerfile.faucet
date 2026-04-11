@@ -16,7 +16,7 @@
 #   - No shell, no package manager, no curl, no root
 
 # ── Stage 1: Build faucet binary ─────────────────────────────────────────────
-FROM golang:1.22-bookworm AS faucet-builder
+FROM golang:1.26-bookworm AS faucet-builder
 
 WORKDIR /src
 COPY tools/faucet/ ./
@@ -28,7 +28,7 @@ RUN CGO_ENABLED=0 go build \
         ./cmd/faucet
 
 # ── Stage 2: Build static healthcheck ────────────────────────────────────────
-FROM golang:1.22-bookworm AS hc-builder
+FROM golang:1.26-bookworm AS hc-builder
 
 WORKDIR /src
 COPY tools/healthcheck/ ./

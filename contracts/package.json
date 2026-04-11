@@ -12,7 +12,7 @@
     "slither": "slither . --checklist --markdown-root . 2>&1 | tee slither-report.md"
   },
   "devDependencies": {
-    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@nomicfoundation/hardhat-toolbox": "^7.0.0",
     "@nomicfoundation/hardhat-verify": "^2.0.0",
     "@openzeppelin/contracts": "^5.0.2",
     "hardhat": "^2.22.3",

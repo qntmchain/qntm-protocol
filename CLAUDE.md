@@ -127,13 +127,23 @@ Refs: #issue-number (when applicable)
 
 ### Signing (mandatory)
 
-Every commit must be GPG-signed. The green "Verified" badge on GitHub is
-the first signal a security researcher checks.
+**Every commit MUST be GPG-signed. No exceptions. This applies to human and AI commits.**
 
+The green "Verified" badge on GitHub is the first signal a security researcher checks.
+Unsigned commits to this repo are a security signal failure — treat them as a process failure.
+
+Repo-level git config (already applied — do not override):
 ```
-git config --global commit.gpgsign true
-git config --global user.signingkey YOUR_KEY_ID
+git config user.email "developer@qntmchain.ai"
+git config user.signingkey "0CF7286F356F6663"
+git config commit.gpgsign true
 ```
+
+GPG key: `rsa4096/0CF7286F356F6663` — `qntmchain.ai <developer@qntmchain.ai>`
+
+Always use `-S` flag explicitly if `commit.gpgsign` is not
+confirmed set. If gpg-agent has the passphrase cached, signing is transparent. If signing
+fails, STOP and alert the operator — do not commit unsigned.
 
 Tag every release as a signed annotated tag:
 ```

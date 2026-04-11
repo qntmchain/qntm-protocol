@@ -160,6 +160,7 @@ Definition of done:
 - Block explorer live: showing blocks, transactions, validator status
 - Public endpoints documented (docs/guides/testnet.md)
 - 30-day stability soak: no unplanned downtime
+- llms.txt and llms-full.txt deployed at qntmchain.ai/.well-known/ (canonical source in docs/llms.txt)
 
 ---
 

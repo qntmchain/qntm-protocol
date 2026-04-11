@@ -121,19 +121,19 @@ Items marked [x] are done and committed. Start each session from the first [ ] i
 
 | ID | Task | Size | Status |
 |---|---|---|---|
-| OS-G-1 | Initialize Go module in wallet/go/: go.mod, package structure | XS | 🔄 |
-| OS-G-2 | Go SDK: ML-DSA key generation (KeyGen → mnemonic seed → deterministic derivation) | M | 🔄 |
-| OS-G-3 | Go SDK: FN-DSA transaction signing (Sign → DER-encoded signature) | M | 🔄 |
-| OS-G-4 | Go SDK: broadcast transaction to node RPC | S | 🔄 |
-| OS-G-5 | Go SDK: query balance, transaction history, validator status | S | 🔄 |
-| OS-G-6 | Go SDK: full unit + integration test suite against testnet | M | 🔄 |
-| OS-G-7 | Initialize TypeScript package in wallet/typescript/: package.json, tsconfig strict | XS | 🔄 |
-| OS-G-8 | TypeScript SDK: oqs-js (WASM) integration for ML-DSA keygen and signing in browser | M | 🔄 |
-| OS-G-9 | TypeScript SDK: same interface as Go SDK (keygen, sign, broadcast, query) | L | 🔄 |
-| OS-G-10 | TypeScript SDK: WASM build — browser-compatible PQC signing bundle | M | 🔄 |
-| OS-G-11 | TypeScript SDK: full test suite (Jest or Vitest) | M | 🔄 |
-| OS-G-12 | Write SDK documentation with examples (docs/guides/sdk.md) | M | 🔄 |
-| OS-G-13 | Write interactive tutorial: first PQC-signed transaction in under 10 minutes | M | 🔄 |
+| OS-G-1 | Initialize Go module in wallet/go/: go.mod, package structure | XS | [x] |
+| OS-G-2 | Go SDK: ML-DSA key generation (KeyGen → mnemonic seed → deterministic derivation) | M | [x] |
+| OS-G-3 | Go SDK: FN-DSA transaction signing (Sign → DER-encoded signature) | M | [x] |
+| OS-G-4 | Go SDK: broadcast transaction to node RPC | S | [x] |
+| OS-G-5 | Go SDK: query balance, transaction history, validator status | S | [x] |
+| OS-G-6 | Go SDK: full unit + integration test suite against testnet | M | [x] |
+| OS-G-7 | Initialize TypeScript package in wallet/typescript/: package.json, tsconfig strict | XS | [x] |
+| OS-G-8 | TypeScript SDK: oqs-js (WASM) integration for ML-DSA keygen and signing in browser | M | [x] |
+| OS-G-9 | TypeScript SDK: same interface as Go SDK (keygen, sign, broadcast, query) | L | [x] |
+| OS-G-10 | TypeScript SDK: WASM build — browser-compatible PQC signing bundle | M | [x] |
+| OS-G-11 | TypeScript SDK: full test suite (Jest or Vitest) | M | [x] |
+| OS-G-12 | Write SDK documentation with examples (docs/guides/sdk.md) | M | [x] |
+| OS-G-13 | Write interactive tutorial: first PQC-signed transaction in under 10 minutes | M | [x] |
 
 ---
 
@@ -143,13 +143,13 @@ Items marked [x] are done and committed. Start each session from the first [ ] i
 
 | ID | Task | Size | Status |
 |---|---|---|---|
-| OS-H-1 | Initialize Hardhat project in contracts/: hardhat.config.ts, tsconfig, eslint | S | 🔄 |
-| OS-H-2 | Configure Hardhat network: point to QNTM testnet RPC | S | 🔄 |
-| OS-H-3 | Write example ERC-20 contract: standard OpenZeppelin, deploy to QNTM testnet | S | 🔄 |
-| OS-H-4 | Write example ERC-721 contract: NFT, deploy to QNTM testnet | S | 🔄 |
-| OS-H-5 | Write Hardhat plugin: QNTM-specific deploy helpers, PQC signer integration | M | 🔄 |
-| OS-H-6 | Write contract test suite: Hardhat tests + Slither static analysis passing clean | M | 🔄 |
-| OS-H-7 | Write developer guide: deploying Solidity to QNTM (docs/guides/contracts.md) | S | 🔄 |
+| OS-H-1 | Initialize Hardhat project in contracts/: hardhat.config.ts, tsconfig, eslint | S | [x] |
+| OS-H-2 | Configure Hardhat network: point to QNTM testnet RPC | S | [x] |
+| OS-H-3 | Write example ERC-20 contract: standard OpenZeppelin, deploy to QNTM testnet | S | [x] |
+| OS-H-4 | Write example ERC-721 contract: NFT, deploy to QNTM testnet | S | [x] |
+| OS-H-5 | Write Hardhat plugin: QNTM-specific deploy helpers, PQC signer integration | M | [x] |
+| OS-H-6 | Write contract test suite: Hardhat tests + Slither static analysis passing clean | M | [x] |
+| OS-H-7 | Write developer guide: deploying Solidity to QNTM (docs/guides/contracts.md) | S | [x] |
 
 ---
 
@@ -159,13 +159,13 @@ Items marked [x] are done and committed. Start each session from the first [ ] i
 
 | ID | Task | Size | Status |
 |---|---|---|---|
-| OS-I-1 | ADR-001: Algorithm selection rationale (ML-DSA, FN-DSA, ML-KEM, SLH-DSA — why these, why NIST-final only) | M | 🔄 |
-| OS-I-2 | ADR-002: Consensus mechanism (CometBFT fork with ML-DSA validator keys — why CometBFT over alternatives) | M | 🔄 |
-| OS-I-3 | ADR-003: EVM compatibility approach (Ethermint — why Ethermint, trade-offs vs. custom EVM) | M | 🔄 |
-| OS-I-4 | ADR-004: Address format (bech32 with ML-DSA public key hash — derivation path, encoding) | S | 🔄 |
-| OS-I-5 | ADR-005: License selection (Apache 2.0 for protocol, MIT for tools — patent grant rationale) | S | 🔄 |
-| OS-I-6 | Write specs/protocol.md: full protocol specification (consensus, tx format, address format, PQC integration) | L | 🔄 |
-| OS-I-7 | Write specs/cryptography.md: algorithm parameters, FIPS references, security levels, key sizes | M | 🔄 |
+| OS-I-1 | ADR-001: Algorithm selection rationale (ML-DSA, FN-DSA, ML-KEM, SLH-DSA — why these, why NIST-final only) | M | [x] |
+| OS-I-2 | ADR-002: Consensus mechanism (CometBFT fork with ML-DSA validator keys — why CometBFT over alternatives) | M | [x] |
+| OS-I-3 | ADR-003: EVM compatibility approach (Ethermint — why Ethermint, trade-offs vs. custom EVM) | M | [x] |
+| OS-I-4 | ADR-004: Address format (bech32 with ML-DSA public key hash — derivation path, encoding) | S | [x] |
+| OS-I-5 | ADR-005: License selection (Apache 2.0 for protocol, MIT for tools — patent grant rationale) | S | [x] |
+| OS-I-6 | Write specs/protocol.md: full protocol specification (consensus, tx format, address format, PQC integration) | L | [x] |
+| OS-I-7 | Write specs/cryptography.md: algorithm parameters, FIPS references, security levels, key sizes | M | [x] |
 
 ---
 
@@ -175,13 +175,13 @@ Items marked [x] are done and committed. Start each session from the first [ ] i
 
 | ID | Task | Size | Status |
 |---|---|---|---|
-| OS-J-1 | Write security/methodology.md: red team approach, finding classification, disclosure policy (publish open) | M | 🔄 |
-| OS-J-2 | Initialize security/findings-log.md: schema (date, severity, component, description, introduced-commit, fixed-commit) | S | 🔄 |
-| OS-J-3 | Write NIST FIPS 203/204/205/206 compliance documentation (publish open) | M | 🔄 |
-| OS-J-4 | Write NSA CNSA 2.0 alignment document (publish open) | S | 🔄 |
-| OS-J-5 | Integrate syft SBOM generation in CI: generate SBOM on every release tag | S | 🔄 |
-| OS-J-6 | Write initial protocol security report (publish open — summary only, no exploit code) | L | 🔄 |
-| OS-J-7 | Add OpenTimestamps (.ots) generation for every release: certify binary + SBOM + security report | S | 🔄 |
+| OS-J-1 | Write security/methodology.md: red team approach, finding classification, disclosure policy (publish open) | M | [x] |
+| OS-J-2 | Initialize security/findings-log.md: schema (date, severity, component, description, introduced-commit, fixed-commit) | S | [x] |
+| OS-J-3 | Write NIST FIPS 203/204/205/206 compliance documentation (publish open) | M | [x] |
+| OS-J-4 | Write NSA CNSA 2.0 alignment document (publish open) | S | [x] |
+| OS-J-5 | Integrate syft SBOM generation in CI: generate SBOM on every release tag | S | [x] |
+| OS-J-6 | Write initial protocol security report (publish open — summary only, no exploit code) | L | [x] |
+| OS-J-7 | Add OpenTimestamps (.ots) generation for every release: certify binary + SBOM + security report | S | [x] |
 
 ---
 
@@ -189,9 +189,11 @@ Items marked [x] are done and committed. Start each session from the first [ ] i
 
 Total tasks: 89
 Bundles: 10 (OS-A through OS-J)
-Done: 18 tasks (OS-A-1 through OS-A-16, OS-B-1 through OS-B-5)
-Open: 71 tasks
-Note: 7 infrastructure/business ops tasks tracked separately
+Done: 89 tasks — ALL BUNDLES COMPLETE
+Open: 0 tasks
+
+Critical path completed: OS-A → OS-B → OS-C → OS-D → OS-E → OS-F → (OS-G + OS-H + OS-I + OS-J)
+Full open-source release ready for external audit invitation.
 
 Estimated weeks to testnet (OS-A + OS-B + OS-C + OS-D + OS-E + OS-F): 10 to 16 weeks solo
 Estimated weeks to full open-source release (all bundles): 24 to 36 weeks

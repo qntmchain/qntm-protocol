@@ -24,13 +24,13 @@ Items marked [x] are done and committed. Start each session from the first [ ] i
 | OS-A-7 | Publish GPG public key (qntmchain-gpg-public.asc) | XS | [x] |
 | OS-A-8 | Create docs/adrs/ directory with .gitkeep | XS | [x] |
 | OS-A-9 | Set up docs/devlog/ structure for bundle execution logs | XS | [x] |
-| OS-A-10 | Configure .gitignore: binaries, node_modules, build artifacts, secrets | XS | [ ] |
-| OS-A-11 | Configure .editorconfig: tabs for Go, 2-space for TypeScript/JSON | XS | [ ] |
-| OS-A-12 | Add Makefile: `make build`, `make test`, `make lint` targets for all components | S | [ ] |
-| OS-A-13 | Add GitHub Actions CI: build + test + lint on every PR (Go + TypeScript) | M | [ ] |
-| OS-A-14 | Add gitleaks GitHub Action: block secrets from reaching git | S | [ ] |
-| OS-A-15 | Add CODEOWNERS file: all security/ and crypto/ paths require operator review | XS | [ ] |
-| OS-A-16 | Configure branch protection on main: signed commits required, no force push, no direct push | XS | [ ] |
+| OS-A-10 | Configure .gitignore: binaries, node_modules, build artifacts, secrets | XS | 🔄 |
+| OS-A-11 | Configure .editorconfig: tabs for Go, 2-space for TypeScript/JSON | XS | 🔄 |
+| OS-A-12 | Add Makefile: `make build`, `make test`, `make lint` targets for all components | S | 🔄 |
+| OS-A-13 | Add GitHub Actions CI: build + test + lint on every PR (Go + TypeScript) | M | 🔄 |
+| OS-A-14 | Add gitleaks GitHub Action: block secrets from reaching git | S | 🔄 |
+| OS-A-15 | Add CODEOWNERS file: all security/ and crypto/ paths require operator review | XS | 🔄 |
+| OS-A-16 | Configure branch protection on main: signed commits required, no force push, no direct push | XS | 🔄 |
 
 ---
 
@@ -39,10 +39,10 @@ Items marked [x] are done and committed. Start each session from the first [ ] i
 | ID | Task | Size | Status |
 |---|---|---|---|
 | OS-B-1 | Implement Cloudflare Worker backend: address type detection, quantum risk scoring, Mempool.space API, CORS, 5-min cache | M | [x] |
-| OS-B-2 | Write unit tests for worker: all address types (P2PKH, P2SH, P2WPKH, P2TR, P2PK), risk levels, error paths | M | [ ] |
+| OS-B-2 | Write unit tests for worker: all address types (P2PKH, P2SH, P2WPKH, P2TR, P2PK), risk levels, error paths | M | 🔄 |
 | OS-B-3 | Add wrangler.toml deploy config and document deployment steps | XS | [x] |
-| OS-B-4 | Write API documentation: endpoint spec, request/response shape, risk level definitions | S | [ ] |
-| OS-B-5 | Write README for tools/btc-checker: what it does, how to deploy, how to call the API | S | [ ] |
+| OS-B-4 | Write API documentation: endpoint spec, request/response shape, risk level definitions | S | 🔄 |
+| OS-B-5 | Write README for tools/btc-checker: what it does, how to deploy, how to call the API | S | 🔄 |
 
 ---
 

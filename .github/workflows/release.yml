@@ -143,7 +143,13 @@ jobs:
             All commits in this release are GPG-signed.
             Security findings: security@qntmchain.ai
 
-  # ── Publish TypeScript SDK to npm ─────────────────────────────────────────────
+  # ── Publish TypeScript SDK to npm (OIDC Trusted Publishing) ───────────────────
+  # No NPM_TOKEN secret required. GitHub Actions OIDC token authenticates directly
+  # with npmjs.com. Provenance attestations are generated automatically.
+  #
+  # Prerequisite (one-time, manual):
+  #   npmjs.com/package/@qntmchain/wallet-sdk/settings → Trusted Publishers
+  #   Add: repo=qntmchain/qntm-protocol  workflow=release.yml  env=npm-publish
   publish-npm:
     name: Publish @qntmchain/wallet-sdk to npm
     runs-on: ubuntu-latest
@@ -151,7 +157,7 @@ jobs:
     environment: npm-publish
     permissions:
       contents: read
-      id-token: write
+      id-token: write   # Required for OIDC token — do not remove
     steps:
       - uses: actions/checkout@v4
 
@@ -159,6 +165,8 @@ jobs:
         with:
           node-version: '22'
           registry-url: 'https://registry.npmjs.org'
+          # NODE_AUTH_TOKEN intentionally omitted — OIDC authenticates instead.
+          # Setting any token here (even empty) disables OIDC auth.
 
       - name: Install and build
         working-directory: wallet/typescript
@@ -170,11 +178,11 @@ jobs:
         working-directory: wallet/typescript
         run: npm pack --dry-run
 
-      - name: Publish with provenance
+      - name: Publish via OIDC trusted publishing
         working-directory: wallet/typescript
-        run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public
+        # --provenance is automatic with OIDC trusted publishing.
+        # Do NOT set NODE_AUTH_TOKEN here — it disables OIDC.
 
   # ── Publish Docker images to GHCR ─────────────────────────────────────────────
   # Images are published to ghcr.io/qntmchain (GitHub Container Registry).

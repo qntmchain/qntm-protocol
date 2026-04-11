@@ -39,39 +39,27 @@ RUN git clone --branch "${LIBOQS_TAG}" --depth 1 \
 #
 # Algorithm selection: only ML-DSA-65 and Falcon-512 are needed for QNTM.
 # Disabling unused algorithms reduces WASM binary size significantly.
+# OQS_ALGS_ENABLED=STD builds only NIST-standardized algorithms:
+#   ML-KEM-512/768/1024, ML-DSA-44/65/87, SLH-DSA variants, Falcon-512/1024.
+# This is much smaller than ALL (which includes BIKE, HQC, Classic-McEliece, etc.)
+# and includes everything QNTM needs (ML-DSA-65, Falcon-512).
 RUN emcmake cmake \
         -S /tmp/liboqs \
         -B /tmp/liboqs-wasm-build \
         -GNinja \
         -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/liboqs-install \
         -DBUILD_SHARED_LIBS=OFF \
         -DOQS_BUILD_ONLY_LIB=ON \
-        -DOQS_DIST_BUILD=ON \
         -DOQS_USE_OPENSSL=OFF \
-        -DOQS_ENABLE_SIG_ml_dsa_44=OFF \
-        -DOQS_ENABLE_SIG_ml_dsa_65=ON \
-        -DOQS_ENABLE_SIG_ml_dsa_87=OFF \
-        -DOQS_ENABLE_SIG_falcon_512=ON \
-        -DOQS_ENABLE_SIG_falcon_1024=OFF \
-        -DOQS_ENABLE_SIG_sphincs_sha2_128f_simple=OFF \
-        -DOQS_ENABLE_SIG_sphincs_sha2_128s_simple=OFF \
-        -DOQS_ENABLE_SIG_sphincs_sha2_192f_simple=OFF \
-        -DOQS_ENABLE_SIG_sphincs_sha2_192s_simple=OFF \
-        -DOQS_ENABLE_SIG_sphincs_sha2_256f_simple=OFF \
-        -DOQS_ENABLE_SIG_sphincs_sha2_256s_simple=OFF \
-        -DOQS_ENABLE_KEM_kyber_512=OFF \
-        -DOQS_ENABLE_KEM_kyber_768=OFF \
-        -DOQS_ENABLE_KEM_kyber_1024=OFF \
-        -DOQS_ENABLE_KEM_ml_kem_512=OFF \
-        -DOQS_ENABLE_KEM_ml_kem_768=OFF \
-        -DOQS_ENABLE_KEM_ml_kem_1024=OFF \
+        -DOQS_ALGS_ENABLED=STD \
     && cmake --build /tmp/liboqs-wasm-build --target install -- -j"$(nproc)"
 
 # ── Stage 2: Compile QNTM keygen WASM module ─────────────────────────────────
 FROM emscripten/emsdk:3.1.51 AS wasm-compile
 
-COPY --from=liboqs-wasm /usr/local/include/oqs /usr/local/include/oqs
-COPY --from=liboqs-wasm /usr/local/lib/liboqs.a /usr/local/lib/liboqs.a
+COPY --from=liboqs-wasm /liboqs-install/include/oqs /usr/local/include/oqs
+COPY --from=liboqs-wasm /liboqs-install/lib/liboqs.a /usr/local/lib/liboqs.a
 
 WORKDIR /src
 COPY wallet/typescript/src/wasm/qntm_keygen.c .

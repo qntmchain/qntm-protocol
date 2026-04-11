@@ -1,0 +1,103 @@
+# Dockerfile.wasm-build — Custom liboqs WASM module for QNTM TypeScript SDK
+#
+# Produces qntm-keygen.js + qntm-keygen.wasm: a minimal Emscripten-compiled
+# module that exposes deterministic PQC key generation seeded from caller
+# material (NIST-KAT AES-256-CTR-DRBG).
+#
+# Multi-stage build:
+#   Stage 1 (liboqs-wasm)  — compile liboqs as a WASM static library
+#   Stage 2 (wasm-compile) — compile qntm_keygen.c against static liboqs
+#   Stage 3 (artifacts)    — gcr.io/distroless/static-debian12:nonroot
+#                            holds only the .js + .wasm output files
+#
+# Usage:
+#   docker build -f Dockerfile.wasm-build --target artifacts -t qntm/wasm-artifacts .
+#   docker create --name wasm-tmp qntm/wasm-artifacts
+#   docker cp wasm-tmp:/wasm/. wallet/typescript/src/wasm/
+#   docker rm wasm-tmp
+#
+# Or use wallet/typescript/scripts/build-wasm.sh which does the above.
+
+# ── Stage 1: Build liboqs as a WASM static library ────────────────────────────
+FROM emscripten/emsdk:3.1.51 AS liboqs-wasm
+
+ARG LIBOQS_TAG=0.10.1
+
+RUN apt-get update -q && apt-get install -y -q --no-install-recommends \
+        cmake ninja-build git ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN git clone --branch "${LIBOQS_TAG}" --depth 1 \
+        https://github.com/open-quantum-safe/liboqs /tmp/liboqs
+
+# Build liboqs as a static library for WASM.
+# Key flags:
+#   OQS_USE_OPENSSL=OFF  — OpenSSL not available in WASM; use built-in AES
+#   OQS_DIST_BUILD=ON    — consistent ABI across platforms (no CPU feature flags)
+#   BUILD_SHARED_LIBS=OFF — static only; we link into a single WASM bundle
+#   OQS_BUILD_ONLY_LIB=ON — skip tests and tools
+#
+# Algorithm selection: only ML-DSA-65 and Falcon-512 are needed for QNTM.
+# Disabling unused algorithms reduces WASM binary size significantly.
+RUN emcmake cmake \
+        -S /tmp/liboqs \
+        -B /tmp/liboqs-wasm-build \
+        -GNinja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DBUILD_SHARED_LIBS=OFF \
+        -DOQS_BUILD_ONLY_LIB=ON \
+        -DOQS_DIST_BUILD=ON \
+        -DOQS_USE_OPENSSL=OFF \
+        -DOQS_ENABLE_SIG_ml_dsa_44=OFF \
+        -DOQS_ENABLE_SIG_ml_dsa_65=ON \
+        -DOQS_ENABLE_SIG_ml_dsa_87=OFF \
+        -DOQS_ENABLE_SIG_falcon_512=ON \
+        -DOQS_ENABLE_SIG_falcon_1024=OFF \
+        -DOQS_ENABLE_SIG_sphincs_sha2_128f_simple=OFF \
+        -DOQS_ENABLE_SIG_sphincs_sha2_128s_simple=OFF \
+        -DOQS_ENABLE_SIG_sphincs_sha2_192f_simple=OFF \
+        -DOQS_ENABLE_SIG_sphincs_sha2_192s_simple=OFF \
+        -DOQS_ENABLE_SIG_sphincs_sha2_256f_simple=OFF \
+        -DOQS_ENABLE_SIG_sphincs_sha2_256s_simple=OFF \
+        -DOQS_ENABLE_KEM_kyber_512=OFF \
+        -DOQS_ENABLE_KEM_kyber_768=OFF \
+        -DOQS_ENABLE_KEM_kyber_1024=OFF \
+        -DOQS_ENABLE_KEM_ml_kem_512=OFF \
+        -DOQS_ENABLE_KEM_ml_kem_768=OFF \
+        -DOQS_ENABLE_KEM_ml_kem_1024=OFF \
+    && cmake --build /tmp/liboqs-wasm-build --target install -- -j"$(nproc)"
+
+# ── Stage 2: Compile QNTM keygen WASM module ─────────────────────────────────
+FROM emscripten/emsdk:3.1.51 AS wasm-compile
+
+COPY --from=liboqs-wasm /usr/local/include/oqs /usr/local/include/oqs
+COPY --from=liboqs-wasm /usr/local/lib/liboqs.a /usr/local/lib/liboqs.a
+
+WORKDIR /src
+COPY wallet/typescript/src/wasm/qntm_keygen.c .
+
+RUN mkdir -p /out && emcc qntm_keygen.c \
+        -I/usr/local/include \
+        -L/usr/local/lib \
+        -loqs \
+        -o /out/qntm-keygen.js \
+        -s WASM=1 \
+        -s MODULARIZE=1 \
+        -s EXPORT_NAME="QNTMKeygen" \
+        -s EXPORTED_FUNCTIONS='["_qntm_mldsa65_keypair_from_seed","_qntm_falcon512_keypair_from_seed","_malloc","_free"]' \
+        -s EXPORTED_RUNTIME_METHODS='["cwrap","HEAPU8"]' \
+        -s INITIAL_MEMORY=33554432 \
+        -s ALLOW_MEMORY_GROWTH=1 \
+        -s ENVIRONMENT="web,node" \
+        -s NO_EXIT_RUNTIME=1 \
+        -s FILESYSTEM=0 \
+        --no-entry \
+        -O3
+
+# ── Stage 3: Minimal artifact holder ─────────────────────────────────────────
+# distroless/static-debian12:nonroot — no shell, no libc, just a filesystem.
+# Used only as a thin container for artifact extraction via docker cp.
+FROM gcr.io/distroless/static-debian12:nonroot AS artifacts
+
+COPY --from=wasm-compile /out/qntm-keygen.js   /wasm/qntm-keygen.js
+COPY --from=wasm-compile /out/qntm-keygen.wasm /wasm/qntm-keygen.wasm

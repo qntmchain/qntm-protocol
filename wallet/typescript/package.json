@@ -12,16 +12,16 @@
       "types": "./dist/index.d.ts"
     }
   },
-  "files": ["dist"],
+  "files": ["dist", "src/wasm/qntm-keygen.js", "src/wasm/qntm-keygen.wasm"],
   "scripts": {
     "build": "vite build",
+    "build:wasm": "bash scripts/build-wasm.sh",
     "check": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@scure/bip39": "^1.5.0",
-    "liboqs-js": "^0.9.0"
+    "@scure/bip39": "^1.5.0"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

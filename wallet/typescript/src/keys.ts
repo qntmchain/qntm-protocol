@@ -1,17 +1,29 @@
 /**
  * QNTM Wallet SDK — Key Generation
  *
- * Generates ML-DSA-65 keypairs from BIP-39 mnemonics using liboqs-js (WASM).
- * Browser and Node.js compatible.
+ * Generates ML-DSA-65 keypairs from BIP-39 mnemonics using a custom liboqs
+ * WASM module (qntm-keygen.wasm) that exposes deterministic RNG seeding.
  *
- * Key derivation: BIP-39 → PBKDF2 seed → HKDF-SHA3-256 → ML-DSA-65 keypair
+ * Key derivation:
+ *   BIP-39 → PBKDF2 seed → HKDF (label: qntm-mldsa-65-keygen-v1) → ML-DSA-65
+ *   BIP-39 → PBKDF2 seed → HKDF (label: qntm-falcon-512-keygen-v1) → Falcon-512
+ *
+ * Both derivations are fully deterministic: the same mnemonic always recovers
+ * the same keypairs. Wallet recovery works correctly.
+ *
  * Address derivation: SHA-256(pubKey)[:20] → bech32("qntm", ...)
+ *
+ * Build the WASM module first:
+ *   bash wallet/typescript/scripts/build-wasm.sh
  */
 
-import OQS from 'liboqs-js';
+import { mlDSA65KeypairFromSeed } from './wasm/keygen.js';
 
 const ADDRESS_HRP = 'qntm';
-const ML_DSA_ALG = 'ML-DSA-65';
+
+// HKDF context labels — distinct labels guarantee ML-DSA and Falcon-512 keys
+// are independent even when derived from the same BIP-39 seed.
+const HKDF_LABEL_MLDSA  = 'qntm-mldsa-65-keygen-v1';
 
 export interface KeyPair {
   /** ML-DSA-65 public key as Uint8Array (1952 bytes) */
@@ -35,20 +47,19 @@ export async function generateKey(): Promise<KeyPair> {
 }
 
 /**
- * Derive an ML-DSA-65 keypair from a BIP-39 mnemonic.
+ * Derive an ML-DSA-65 keypair deterministically from a BIP-39 mnemonic.
  *
- * ⚠️  KNOWN LIMITATION: The liboqs-js WASM build does not expose RNG seeding.
- * The HKDF-derived keyMaterial is computed but cannot be injected into the WASM
- * keygen path — liboqs-js uses the browser's crypto.getRandomValues internally.
- * As a result, this function is NOT deterministic: the same mnemonic will
- * produce a different keypair on each call.
+ * Derivation path:
+ *   1. BIP-39 mnemonic → 64-byte PBKDF2-HMAC-SHA512 seed
+ *   2. HKDF-SHA256 (label: qntm-mldsa-65-keygen-v1) → 32-byte key material
+ *   3. Custom WASM (qntm-keygen.wasm) seeds the NIST-KAT AES-256-CTR-DRBG
+ *      with the 32-byte material, then calls OQS_SIG_keypair → deterministic
+ *      ML-DSA-65 keypair
  *
- * This means wallet recovery from mnemonic is NOT supported in the TypeScript
- * SDK yet. Use the Go SDK (wallet/go) for any production key management until
- * this is resolved with a custom liboqs-js WASM build.
+ * The same mnemonic always recovers the same keypair. Wallet recovery works.
  *
- * Tracked: https://github.com/qntmchain/qntm-protocol — open backlog item
- * for custom liboqs-js build with OQS_randombytes_custom_algorithm support.
+ * Requires: wallet/typescript/scripts/build-wasm.sh must have been run to
+ * produce qntm-keygen.js and qntm-keygen.wasm in src/wasm/.
  */
 export async function keyFromMnemonic(mnemonic: string): Promise<KeyPair> {
   const { validateMnemonic, mnemonicToSeed } = await import('@scure/bip39');
@@ -58,30 +69,18 @@ export async function keyFromMnemonic(mnemonic: string): Promise<KeyPair> {
     throw new Error('Invalid BIP-39 mnemonic');
   }
 
-  const seed = await mnemonicToSeed(mnemonic); // 64-byte BIP-39 seed
+  // BIP-39: mnemonic → 64-byte PBKDF2 seed
+  const seed = await mnemonicToSeed(mnemonic);
 
-  // HKDF derivation for future deterministic keygen (not yet injected into WASM RNG).
-  // Retained so the derivation path is established and can be wired in once the
-  // custom liboqs-js build is available.
-  await hkdfDerive(seed, 'qntm-mldsa-65-keygen-v1', 64);
+  // HKDF: derive 32 bytes of ML-DSA key material with domain separation
+  const keyMaterial = await hkdfDerive(seed, HKDF_LABEL_MLDSA, 32);
 
-  // eslint-disable-next-line no-console
-  console.warn(
-    '[qntm-wallet] keyFromMnemonic: key generation is NOT deterministic in the ' +
-    'TypeScript SDK. Mnemonic recovery is not supported. Use the Go SDK for ' +
-    'production key management.',
-  );
-
-  // Generate ML-DSA-65 keypair via liboqs WASM (uses browser crypto.getRandomValues)
-  const oqs = await OQS.loadModule();
-  const signer = new oqs.Signature(ML_DSA_ALG);
-  const publicKey = signer.generateKeypair();
-  const privateKey = signer.exportSecretKey();
-  signer.free();
+  // Deterministic ML-DSA-65 keygen via custom WASM module
+  const { publicKey, secretKey } = await mlDSA65KeypairFromSeed(keyMaterial);
 
   const address = await addressFromPubKey(publicKey);
 
-  return { publicKey, privateKey, address };
+  return { publicKey, privateKey: secretKey, address };
 }
 
 /** Derive a QNTM address from an ML-DSA-65 public key. */

@@ -1,28 +1,66 @@
-# Dockerfile.faucet — QNTM testnet faucet with real tx broadcast
-# Includes qntmd binary for signing and broadcasting MsgSend transactions.
+# Dockerfile.faucet — QNTM testnet faucet
+#
+# Multi-stage build:
+#   Stage 1 (faucet-builder) — compile faucet binary (CGO_ENABLED=0, fully static)
+#   Stage 2 (hc-builder)     — compile static healthcheck binary
+#   Stage 3 (runtime)        — gcr.io/distroless/base-debian12:nonroot
+#
+# The faucet calls `qntmd tx send` as a subprocess, so qntmd and its shared
+# libraries (liboqs, libssl) must also be present in the runtime image.
+# Both are pulled from the pre-built qntm/node image.
+#
+# Final image contains:
+#   - faucet binary (static, no CGO)
+#   - healthcheck binary (static, no CGO)
+#   - qntmd binary + liboqs.so + libssl.so.3 (from qntm/node)
+#   - No shell, no package manager, no curl, no root
 
-FROM golang:1.22-bookworm AS builder
+# ── Stage 1: Build faucet binary ─────────────────────────────────────────────
+FROM golang:1.22-bookworm AS faucet-builder
+
 WORKDIR /src
 COPY tools/faucet/ ./
-RUN CGO_ENABLED=0 go build -o /faucet ./cmd/faucet
 
-FROM qntm/node:latest AS node-binary
+# Pure stdlib — CGO_ENABLED=0 produces a fully static binary.
+RUN CGO_ENABLED=0 go build \
+        -ldflags="-s -w" \
+        -o /out/faucet \
+        ./cmd/faucet
 
-FROM ubuntu:22.04
-RUN apt-get update -q && apt-get install -y -q ca-certificates curl && rm -rf /var/lib/apt/lists/*
-COPY --from=node-binary /usr/local/lib/liboqs* /usr/local/lib/
-RUN ldconfig
-COPY --from=node-binary /usr/local/bin/qntmd /usr/local/bin/qntmd
-COPY --from=builder /faucet /usr/local/bin/faucet
+# ── Stage 2: Build static healthcheck ────────────────────────────────────────
+FROM golang:1.22-bookworm AS hc-builder
 
-RUN useradd -m -u 1000 qntm
-USER qntm
-WORKDIR /home/qntm
+WORKDIR /src
+COPY tools/healthcheck/ ./
 
-ENV QNTMD_HOME=/home/qntm/.qntmd
+RUN CGO_ENABLED=0 go build \
+        -ldflags="-s -w" \
+        -o /out/healthcheck \
+        .
+
+# ── Stage 3: Distroless runtime ───────────────────────────────────────────────
+# Pull qntmd + its shared libraries from the node image so we don't rebuild.
+# This requires `docker build` to be run after qntm/node:latest is available
+# (init-testnet.sh builds the node image first).
+FROM qntm/node:latest AS node-image
+
+FROM gcr.io/distroless/base-debian12:nonroot AS runtime
+
+# Pull qntmd and its shared libs from the node image
+COPY --from=node-image /usr/local/bin/qntmd                    /usr/local/bin/qntmd
+COPY --from=node-image /usr/local/lib/liboqs.so*               /usr/local/lib/
+COPY --from=node-image /usr/lib/x86_64-linux-gnu/libssl.so.3   /usr/lib/x86_64-linux-gnu/
+COPY --from=node-image /usr/lib/x86_64-linux-gnu/libcrypto.so.3 /usr/lib/x86_64-linux-gnu/
+
+# Faucet and healthcheck binaries
+COPY --from=faucet-builder /out/faucet       /faucet
+COPY --from=hc-builder     /out/healthcheck  /healthcheck
+
+ENV QNTMD_HOME=/home/nonroot/.qntmd
+
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
-  CMD curl -sf http://localhost:8080/health || exit 1
+    CMD ["/healthcheck", "http://localhost:8080/health"]
 
-ENTRYPOINT ["faucet"]
+ENTRYPOINT ["/faucet"]

@@ -1,0 +1,178 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  # ── Go: node ─────────────────────────────────────────────────────────────────
+  go-node:
+    name: Go / node
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: node
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: node/go.mod
+          cache: true
+          cache-dependency-path: node/go.sum
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Build
+        run: go build ./cmd/qntmd
+
+      - name: Test
+        run: go test -race -timeout 120s ./...
+
+  # ── Go: crypto ────────────────────────────────────────────────────────────────
+  go-crypto:
+    name: Go / crypto
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crypto
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: crypto/go.mod
+          cache: true
+          cache-dependency-path: crypto/go.sum
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Build
+        run: go build ./...
+
+      - name: Test
+        run: go test -race -timeout 120s ./...
+
+  # ── Go: consensus ─────────────────────────────────────────────────────────────
+  go-consensus:
+    name: Go / consensus
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: consensus
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: consensus/go.mod
+          cache: true
+          cache-dependency-path: consensus/go.sum
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Build
+        run: go build ./...
+
+      - name: Test
+        run: go test -race -timeout 120s ./...
+
+  # ── Go: wallet/go ─────────────────────────────────────────────────────────────
+  go-wallet:
+    name: Go / wallet
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: wallet/go
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: wallet/go/go.mod
+          cache: true
+          cache-dependency-path: wallet/go/go.sum
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Build
+        run: go build ./...
+
+      - name: Test
+        run: go test -race -timeout 120s ./...
+
+  # ── TypeScript: btc-checker ───────────────────────────────────────────────────
+  ts-btc-checker:
+    name: TypeScript / btc-checker
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/btc-checker
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: tools/btc-checker/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Type-check
+        run: npx tsc --noEmit
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npm test
+
+  # ── TypeScript: wallet/typescript ─────────────────────────────────────────────
+  ts-wallet:
+    name: TypeScript / wallet
+    runs-on: ubuntu-latest
+    # Skip if wallet/typescript not yet initialized (no package.json)
+    defaults:
+      run:
+        working-directory: wallet/typescript
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check if initialized
+        id: check
+        run: |
+          if [ -f package.json ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.exists == 'true'
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: wallet/typescript/package-lock.json
+
+      - name: Install
+        if: steps.check.outputs.exists == 'true'
+        run: npm ci
+
+      - name: Type-check
+        if: steps.check.outputs.exists == 'true'
+        run: npx tsc --noEmit
+
+      - name: Test
+        if: steps.check.outputs.exists == 'true'
+        run: npm test

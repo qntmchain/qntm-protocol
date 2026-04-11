@@ -1,0 +1,26 @@
+# CODEOWNERS — qntm-protocol
+#
+# All paths require review from the listed owners before merge.
+# Security and cryptography paths have mandatory dual review.
+#
+# Syntax: pattern  @owner [additional owners...]
+# Docs: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# ── Default owner ─────────────────────────────────────────────────────────────
+*                       @qntmchain/core
+
+# ── Security: mandatory operator review ──────────────────────────────────────
+security/               @qntmchain/security @qntmchain/core
+SECURITY.md             @qntmchain/security @qntmchain/core
+
+# ── Cryptography: mandatory operator review ───────────────────────────────────
+crypto/                 @qntmchain/security @qntmchain/core
+consensus/              @qntmchain/security @qntmchain/core
+
+# ── Protocol specifications: mandatory review ─────────────────────────────────
+specs/                  @qntmchain/core
+docs/adrs/              @qntmchain/core
+
+# ── CI and supply chain: operator review ──────────────────────────────────────
+.github/                @qntmchain/core
+Makefile                @qntmchain/core

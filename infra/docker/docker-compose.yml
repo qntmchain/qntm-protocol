@@ -1,0 +1,148 @@
+version: "3.9"
+
+# QNTM Testnet — 3-validator Docker Compose
+#
+# Usage:
+#   # First-time setup:
+#   bash infra/docker/init-testnet.sh
+#
+#   # Start:
+#   docker compose -f infra/docker/docker-compose.yml up -d
+#
+#   # Stop:
+#   docker compose -f infra/docker/docker-compose.yml down
+#
+#   # Logs:
+#   docker compose -f infra/docker/docker-compose.yml logs -f validator-0
+#
+# Ports exposed on localhost:
+#   validator-0 RPC:  localhost:26657
+#   validator-1 RPC:  localhost:26667
+#   validator-2 RPC:  localhost:26677
+#   faucet:           localhost:8080
+#   block explorer:   localhost:3000
+
+x-node-common: &node-common
+  image: qntm/node:latest
+  build:
+    context: ../..
+    dockerfile: infra/docker/Dockerfile.node
+  restart: unless-stopped
+  networks:
+    - qntm-testnet
+
+services:
+  # ── Validator nodes ──────────────────────────────────────────────────────────
+  validator-0:
+    <<: *node-common
+    container_name: qntm-validator-0
+    volumes:
+      - validator-0-data:/home/qntm/.qntmd
+    ports:
+      - "26656:26656"   # P2P
+      - "26657:26657"   # RPC
+      - "9090:9090"     # gRPC
+    environment:
+      - MONIKER=validator-0
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:26657/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  validator-1:
+    <<: *node-common
+    container_name: qntm-validator-1
+    volumes:
+      - validator-1-data:/home/qntm/.qntmd
+    ports:
+      - "26666:26656"   # P2P (mapped to different host port)
+      - "26667:26657"   # RPC
+    environment:
+      - MONIKER=validator-1
+
+  validator-2:
+    <<: *node-common
+    container_name: qntm-validator-2
+    volumes:
+      - validator-2-data:/home/qntm/.qntmd
+    ports:
+      - "26676:26656"
+      - "26677:26657"
+    environment:
+      - MONIKER=validator-2
+
+  # ── Faucet ────────────────────────────────────────────────────────────────────
+  faucet:
+    image: qntm/faucet:latest
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.faucet
+    container_name: qntm-faucet
+    restart: unless-stopped
+    networks:
+      - qntm-testnet
+    ports:
+      - "8080:8080"
+    environment:
+      - GITHUB_CLIENT_ID=${GITHUB_CLIENT_ID:?Set GITHUB_CLIENT_ID in .env}
+      - GITHUB_CLIENT_SECRET=${GITHUB_CLIENT_SECRET:?Set GITHUB_CLIENT_SECRET in .env}
+      - FAUCET_MNEMONIC=${FAUCET_MNEMONIC:?Set FAUCET_MNEMONIC in .env}
+      - NODE_RPC=http://validator-0:26657
+      - DATABASE_URL=postgres://faucet:faucet@postgres:5432/faucet?sslmode=disable
+      - CHAIN_ID=qntm-testnet-1
+    depends_on:
+      - validator-0
+      - postgres
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # ── PostgreSQL (faucet rate limiting) ─────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: qntm-postgres
+    restart: unless-stopped
+    networks:
+      - qntm-testnet
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_USER=faucet
+      - POSTGRES_PASSWORD=faucet
+      - POSTGRES_DB=faucet
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U faucet"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Block explorer (BigDipper) ────────────────────────────────────────────────
+  explorer:
+    image: forbole/big-dipper-2:latest
+    container_name: qntm-explorer
+    restart: unless-stopped
+    networks:
+      - qntm-testnet
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_CHAIN_TYPE=mainnet
+      - NEXT_PUBLIC_GRAPHQL_URL=http://hasura:8080/v1/graphql
+      - NEXT_PUBLIC_RPC_WEBSOCKET=ws://validator-0:26657/websocket
+      - NEXT_PUBLIC_CHAIN_ID=qntm-testnet-1
+    depends_on:
+      - validator-0
+
+volumes:
+  validator-0-data:
+  validator-1-data:
+  validator-2-data:
+  postgres-data:
+
+networks:
+  qntm-testnet:
+    driver: bridge

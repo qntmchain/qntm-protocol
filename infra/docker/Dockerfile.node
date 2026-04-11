@@ -30,6 +30,7 @@ COPY consensus/ ./consensus/
 RUN cd node && go mod download
 
 COPY node/ ./node/
+RUN cd node && go mod tidy
 RUN cd node && CGO_ENABLED=1 go build -o /usr/local/bin/qntmd ./cmd/qntmd
 
 # ── Stage 3: Runtime ──────────────────────────────────────────────────────────

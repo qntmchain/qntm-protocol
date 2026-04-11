@@ -1,0 +1,23 @@
+{
+  "recommendations": [
+    // TypeScript / Node.js
+    "ms-vscode.vscode-typescript-next",
+
+    // Go (red-team app)
+    "golang.go",
+
+    // Infrastructure
+    "hashicorp.terraform",
+    "ms-azuretools.vscode-docker",
+    "ms-kubernetes-tools.vscode-kubernetes-tools",
+    "redhat.vscode-yaml",
+
+    // Astro (website)
+    "astro-build.astro-vscode",
+
+    // Utilities
+    "mikestead.dotenv",
+    "Gruntfuggly.todo-tree",
+    "seunlanlege.action-buttons"
+  ]
+}

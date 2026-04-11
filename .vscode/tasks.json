@@ -1,0 +1,60 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "TS Check — website",
+      "type": "shell",
+      "command": "cd apps/website && npx astro check && npx tsc --noEmit",
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "TS Check — marketing-engine",
+      "type": "shell",
+      "command": "cd apps/marketing-engine && npx tsc --noEmit",
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "Go Build — red-team",
+      "type": "shell",
+      "command": "cd apps/red-team && go vet ./... && go build ./...",
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": ["$go"]
+    },
+    {
+      "label": "Go Test — red-team",
+      "type": "shell",
+      "command": "cd apps/red-team && go test -race ./...",
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": ["$go"]
+    },
+    {
+      "label": "Terraform Plan",
+      "type": "shell",
+      "command": "cd infra/terraform && terraform validate && terraform plan",
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

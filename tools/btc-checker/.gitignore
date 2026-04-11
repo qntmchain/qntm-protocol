@@ -1,0 +1,14 @@
+# Wrangler — contains account IDs and auth tokens
+.wrangler/
+node_modules/.cache/
+
+# Dependencies
+node_modules/
+
+# Build
+dist/
+
+# Environment
+.env
+.env.*
+!.env.example

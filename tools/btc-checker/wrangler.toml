@@ -1,0 +1,18 @@
+# Cloudflare Worker — BTC Quantum Safety Checker API
+# Route: api.qntmchain.ai/btc-check*
+# Deploy: npx wrangler deploy
+
+name = "qntm-btc-checker"
+main = "src/worker.ts"
+compatibility_date = "2024-09-23"
+
+[vars]
+MEMPOOL_API = "https://mempool.space/api"
+ALLOWED_ORIGIN = "https://qntmchain.ai"
+
+[[routes]]
+pattern = "api.qntmchain.ai/btc-check*"
+zone_name = "qntmchain.ai"
+
+# Free tier: 100,000 requests/day
+# No KV or R2 needed — stateless API, calls Mempool.space

@@ -1,0 +1,51 @@
+# QNTM Protocol — Reverse Proxy (path router for protocol services)
+# Receives traffic from infra-caddy on qntm-rp network.
+# Routes by path to internal services on qntm-testnet network.
+#
+# Standalone: uncomment ports in docker-compose.yml.
+# Production: infra-caddy routes testnet.qntmchain.ai/* here (minus /execute).
+
+{
+    auto_https off
+    admin off
+}
+
+http://testnet.qntmchain.ai {
+    # EVM JSON-RPC — MetaMask, ethers.js, Hardhat, Foundry, Remix
+    handle_path /rpc {
+        reverse_proxy validator-0:8545
+    }
+
+    # EVM WebSocket
+    handle /rpc/ws {
+        reverse_proxy validator-0:8546
+    }
+
+    # Cosmos Tendermint RPC
+    handle_path /cosmos* {
+        reverse_proxy validator-0:26657
+    }
+
+    # Cosmos REST API (LCD)
+    handle_path /api* {
+        reverse_proxy validator-0:1317
+    }
+
+    # Faucet
+    handle_path /faucet* {
+        reverse_proxy faucet:8080
+    }
+
+    # Block explorer
+    handle /explorer* {
+        reverse_proxy explorer:3000
+    }
+
+    handle /health {
+        respond "ok" 200
+    }
+
+    handle / {
+        redir https://qntmchain.ai/build permanent
+    }
+}

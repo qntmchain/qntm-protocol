@@ -1,6 +1,6 @@
 # qntm-protocol — Open Source Backlog
 
-Last updated: 2026-04-10
+Last updated: 2026-04-11
 Repo: github.com/qntmchain/qntm-protocol
 Maintainer: qntmchain.ai
 
@@ -74,8 +74,8 @@ Items marked [x] are done and committed. Start each session from the first [ ] i
 | OS-D-1 | Fork DoraFactory PQC-Cosmos into qntm-protocol/node (or start from Cosmos SDK + CometBFT directly) | S | [x] |
 | OS-D-2 | Audit fork: grep all Ed25519 references, produce findings map (file, line, replacement needed) | M | [x] |
 | OS-D-3 | Initialize Go module in consensus/: go.mod, directory structure | XS | [x] |
-| OS-D-4 | Replace Ed25519 with ML-DSA (Dilithium3) for all validator key operations (KeyGen, Sign, Verify in CometBFT) | L | [x] |
-| OS-D-5 | Update CometBFT P2P: replace all Ed25519 node identity keys with ML-DSA | M | [x] |
+| OS-D-4 | Replace Ed25519 with ML-DSA (Dilithium3) for all validator key operations (KeyGen, Sign, Verify in CometBFT) | L | [ ] |
+| OS-D-5 | Update CometBFT P2P: replace all Ed25519 node identity keys with ML-DSA | M | [ ] |
 | OS-D-6 | Update validator set management: ML-DSA public keys in genesis.json and validator updates | M | [x] |
 | OS-D-7 | Write consensus unit tests: validator key lifecycle, block signing, vote signing — all using ML-DSA | M | [x] |
 | OS-D-8 | Write README for consensus/: ML-DSA integration, key format, upgrade path from Ed25519 | S | [x] |
@@ -89,13 +89,13 @@ Items marked [x] are done and committed. Start each session from the first [ ] i
 | ID | Task | Size | Status |
 |---|---|---|---|
 | OS-E-1 | Initialize Go module in node/: go.mod, cmd/qntmd/ entry point | S | [x] |
-| OS-E-2 | Replace transaction signature scheme: FN-DSA (Falcon-512) for all user transaction signing | L | [x] |
-| OS-E-3 | Integrate ML-KEM (Kyber-768) for node-to-node TLS: replace ECDH key exchange in P2P layer | M | [x] |
-| OS-E-4 | Integrate Ethermint for EVM compatibility: full Solidity/Vyper contract execution | L | [x] |
+| OS-E-2 | Replace transaction signature scheme: FN-DSA (Falcon-512) for all user transaction signing | L | [ ] |
+| OS-E-3 | Integrate ML-KEM (Kyber-768) for node-to-node TLS: replace ECDH key exchange in P2P layer | M | [ ] |
+| OS-E-4 | Integrate Ethermint for EVM compatibility: full Solidity/Vyper contract execution | L | [ ] |
 | OS-E-5 | Configure genesis.json: chain ID (qntm-testnet-1), initial validator set, token params (QNTM, 18 decimals) | M | [x] |
 | OS-E-6 | Implement PQC-compatible address format: ML-DSA public key → bech32 address (qntm1...) | M | [x] |
-| OS-E-7 | Implement mempool validation: reject transactions with non-PQC signatures | S | [x] |
-| OS-E-8 | Write node integration tests: full transaction lifecycle (keygen → sign → broadcast → confirm) | M | [x] |
+| OS-E-7 | Implement mempool validation: reject transactions with non-PQC signatures | S | [ ] |
+| OS-E-8 | Write node integration tests: full transaction lifecycle (keygen → sign → broadcast → confirm) | M | [ ] |
 | OS-E-9 | Write node setup guide (docs/guides/node-setup.md): binary install, config, running a full node | M | [x] |
 | OS-E-10 | Write validator guide (docs/guides/validator-guide.md): key generation, staking, monitoring | M | [x] |
 | OS-E-11 | Write README for node/: architecture overview, quick start, build instructions | M | [x] |
@@ -109,7 +109,7 @@ Items marked [x] are done and committed. Start each session from the first [ ] i
 | ID | Task | Size | Status |
 |---|---|---|---|
 | OS-F-1 | Write Ansible or shell deploy scripts: install binary, configure, start service, enable log rotation | M | [x] |
-| OS-F-2 | Deploy faucet Go backend: GitHub OAuth → drip 100 QNTM/day per account | M | [x] |
+| OS-F-2 | Deploy faucet Go backend: real tx broadcast via Cosmos SDK (currently stub) | M | [x] |
 | OS-F-3 | Write public testnet page (docs/guides/testnet.md): endpoints, faucet link, explorer link | S | [x] |
 | OS-F-4 | Write llms.txt and llms-full.txt: LLM-readable protocol summary at qntmchain.ai/.well-known/ — canonical source in docs/llms.txt, deployed with website | S | [x] |
 
@@ -185,17 +185,56 @@ Items marked [x] are done and committed. Start each session from the first [ ] i
 
 ---
 
+## Bundle OS-K: Cosmos SDK Integration & CometBFT PQC Fork
+
+*Dependency: OS-C (crypto wrappers), OS-E (node running with CometBFT)*
+
+The node currently runs as a minimal CometBFT ABCI app with Ed25519 validator keys.
+This bundle wires in the Cosmos SDK module system and applies the CometBFT PQC fork.
+
+| ID | Task | Size | Status |
+|---|---|---|---|
+| OS-K-1 | Wire Cosmos SDK modules into app.go: auth, bank, staking, distribution, gov, slashing, mint, params, genutil | L | [x] |
+| OS-K-2 | Apply CometBFT PQC fork: replace Ed25519 validator keys with ML-DSA (FIPS 204) | L | [ ] |
+| OS-K-3 | Wire FN-DSA AnteHandler into running node: enforce PQC-only transaction signatures end-to-end | M | [x] |
+| OS-K-4 | Integrate ML-KEM (Kyber-768) into CometBFT P2P handshake | M | [ ] |
+| OS-K-5 | Integrate Ethermint EVM module: Solidity/Vyper contract execution on QNTM | L | [ ] |
+| OS-K-6 | Complete faucet: real Cosmos SDK tx broadcast (replace stub sendTokens) | S | [x] |
+| OS-K-7 | Node integration tests: full tx lifecycle against running Docker testnet | M | [x] |
+| OS-K-8 | Mempool validation: reject non-PQC signatures at CheckTx | S | [ ] |
+
+---
+
+## Bundle OS-L: Supply Chain & Package Publishing
+
+*Dependency: OS-A (CI), OS-E (node binary), OS-G (wallet SDKs)*
+
+| ID | Task | Size | Status |
+|---|---|---|---|
+| OS-L-1 | Add npm publish with provenance to release.yml (@qntmchain/wallet-sdk) | S | [x] |
+| OS-L-2 | Add Docker image publish to GHCR with cosign signing (qntm-node, qntm-faucet) | S | [x] |
+| OS-L-3 | Add Go module per-path tags to release workflow (crypto/vX, wallet/go/vX, etc.) | S | [x] |
+| OS-L-4 | Fix @scure/bip39 missing dependency in wallet/typescript/package.json | XS | [x] |
+| OS-L-5 | Create npm org @qntmchain and configure automation token (CI-only, no human publish) | XS | [ ] |
+| OS-L-6 | Generate and commit go.sum for all Go modules (crypto, consensus, node, wallet/go, faucet) | S | [x] |
+
+---
+
 ## Backlog Stats
 
-Total tasks: 89
-Bundles: 10 (OS-A through OS-J)
-Done: 89 tasks — ALL BUNDLES COMPLETE
-Open: 0 tasks
+Total tasks: 103
+Bundles: 12 (OS-A through OS-L)
+Done: 93 tasks
+Open: 10 tasks
 
-Critical path completed: OS-A → OS-B → OS-C → OS-D → OS-E → OS-F → (OS-G + OS-H + OS-I + OS-J)
-Full open-source release ready for external audit invitation.
+Current state: Docker files moved to repo root. Cosmos SDK modules fully wired (auth, bank,
+staking, distribution, gov, slashing, mint, params, genutil, consensus). FN-DSA AnteHandler
+wired with env-gated PQC enforcement. Faucet broadcasts real qntmd tx send. Integration test
+script (tests/integration/test-testnet.sh) written. go.sum files generated.
 
-Estimated weeks to testnet (OS-A + OS-B + OS-C + OS-D + OS-E + OS-F): 10 to 16 weeks solo
-Estimated weeks to full open-source release (all bundles): 24 to 36 weeks
+Remaining: OS-K-2 (CometBFT PQC fork / ML-DSA validator keys), OS-K-4 (ML-KEM P2P),
+OS-K-5 (Ethermint EVM), OS-K-8 (CheckTx mempool), OS-D-4/5 (consensus PQC), OS-L-5 (npm org)
 
-Critical path: OS-C → OS-D → OS-E → OS-F → (OS-G, OS-H, OS-I, OS-J in parallel)
+Remaining critical path: OS-K-2 (CometBFT fork) → PQC enforcement end-to-end
+
+Estimated weeks remaining: 4 to 6 weeks (Cosmos SDK wiring done, fork work remains)

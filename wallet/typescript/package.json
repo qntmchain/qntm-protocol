@@ -20,6 +20,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@scure/bip39": "^1.5.0",
     "liboqs-js": "^0.9.0"
   },
   "devDependencies": {

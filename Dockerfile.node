@@ -23,13 +23,12 @@ COPY --from=liboqs-builder /usr/local/lib /usr/local/lib
 RUN ldconfig
 
 WORKDIR /src
-COPY node/go.mod node/go.sum ./node/
+
+# Copy Go source (crypto is needed as local replace dependency)
 COPY crypto/ ./crypto/
-COPY consensus/ ./consensus/
-
-RUN cd node && go mod download
-
 COPY node/ ./node/
+
+# Resolve all dependencies (generates go.sum) and build the binary
 RUN cd node && go mod tidy
 RUN cd node && CGO_ENABLED=1 go build -o /usr/local/bin/qntmd ./cmd/qntmd
 
@@ -51,7 +50,7 @@ ENV QNTMD_HOME=/home/qntm/.qntmd
 EXPOSE 26656 26657 26660 9090 1317
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s \
-  CMD curl -sf http://localhost:26657/health | jq -e '.result.sync_info' > /dev/null || exit 1
+  CMD curl -sf http://localhost:26657/health || exit 1
 
 ENTRYPOINT ["qntmd"]
-CMD ["start", "--home", "/home/qntm/.qntmd"]
+CMD ["start", "--home", "/home/qntm/.qntmd", "--minimum-gas-prices", "0uqntm", "--api.enable", "--grpc.enable", "--grpc.address", "0.0.0.0:9090", "--pruning", "nothing", "--iavl-disable-fastnode"]

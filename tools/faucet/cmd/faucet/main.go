@@ -2,15 +2,7 @@
 //
 // Drips 100 QNTM (100_000_000 uqntm) per address per 24 hours.
 // No OAuth, no database — pure stdlib, in-memory rate limiting.
-//
-// Usage:
-//
-//	NODE_RPC=http://localhost:26657 CHAIN_ID=qntm-testnet-1 faucet --port 8080
-//
-// Endpoints:
-//
-//	GET /health              → 200 {"status":"ok"}
-//	GET /request?address=... → drip tokens or rate-limit error
+// Broadcasts real MsgSend transactions via qntmd tx bank send.
 package main
 
 import (
@@ -20,6 +12,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"os/exec"
 	"strings"
 	"sync"
 	"time"
@@ -33,9 +26,8 @@ const (
 	addrMaxLen   = 63
 )
 
-// rateLimiter tracks the last drip time per address.
 type rateLimiter struct {
-	mu      sync.Mutex
+	mu       sync.Mutex
 	lastDrip map[string]time.Time
 }
 
@@ -43,12 +35,9 @@ func newRateLimiter() *rateLimiter {
 	return &rateLimiter{lastDrip: make(map[string]time.Time)}
 }
 
-// allow returns true and records now if the address is not rate-limited.
-// Returns false and the time the cooldown expires if it is.
 func (r *rateLimiter) allow(address string) (bool, time.Time) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-
 	last, seen := r.lastDrip[address]
 	if seen && time.Since(last) < dripCooldown {
 		return false, last.Add(dripCooldown)
@@ -67,13 +56,62 @@ func validateAddress(addr string) error {
 	return nil
 }
 
-// sendTokens is a stub that logs the drip and returns a deterministic tx hash.
-// Replace with actual Cosmos SDK broadcast when a signing key is available.
+// faucetSequence tracks the faucet account's transaction sequence number.
+// Incremented after each successful broadcast to avoid sequence mismatches.
+var (
+	faucetSeqMu sync.Mutex
+	faucetSeq   uint64
+)
+
 func sendTokens(nodeRPC, chainID, address, amount string) (string, error) {
-	log.Printf("drip: %s → %s on %s via %s", amount, address, chainID, nodeRPC)
-	// Stub tx hash — replace with real broadcast.
-	hash := fmt.Sprintf("QNTM%X", time.Now().UnixNano())
-	return hash, nil
+	home := getEnv("QNTMD_HOME", "/home/qntm/.qntmd")
+	fromKey := getEnv("FAUCET_KEY", "faucet-key")
+	accNum := getEnv("FAUCET_ACCOUNT_NUMBER", "1")
+
+	faucetSeqMu.Lock()
+	seq := faucetSeq
+	faucetSeq++
+	faucetSeqMu.Unlock()
+
+	cmd := exec.Command("qntmd", "tx", "send",
+		fromKey, address, amount,
+		"--chain-id", chainID,
+		"--node", nodeRPC,
+		"--keyring-backend", "test",
+		"--home", home,
+		"--output", "json",
+		"--fees", "1000uqntm",
+		"--gas", "200000",
+		"--offline",
+		"--account-number", accNum,
+		"--sequence", fmt.Sprintf("%d", seq),
+		"-y",
+	)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		log.Printf("sendTokens stderr: %s", string(out))
+		// Reset sequence on error (might be out of sync)
+		faucetSeqMu.Lock()
+		faucetSeq = seq
+		faucetSeqMu.Unlock()
+		return "", fmt.Errorf("tx broadcast failed: %w", err)
+	}
+
+	var result struct {
+		TxHash string `json:"txhash"`
+		Code   int    `json:"code"`
+		RawLog string `json:"raw_log"`
+	}
+	if err := json.Unmarshal(out, &result); err != nil {
+		log.Printf("sendTokens raw: %s", string(out))
+		return "", fmt.Errorf("parse tx result: %w", err)
+	}
+	if result.Code != 0 {
+		return "", fmt.Errorf("tx failed (code %d): %s", result.Code, result.RawLog)
+	}
+
+	log.Printf("drip: %s → %s tx=%s seq=%d", amount, address, result.TxHash, seq)
+	return result.TxHash, nil
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -90,7 +128,6 @@ func main() {
 	chainID := getEnv("CHAIN_ID", "qntm-testnet-1")
 
 	rl := newRateLimiter()
-
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
@@ -99,27 +136,18 @@ func main() {
 
 	mux.HandleFunc("/request", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
-			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{
-				"error": "method not allowed",
-			})
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 			return
 		}
-
 		address := strings.TrimSpace(r.URL.Query().Get("address"))
 		if address == "" {
-			writeJSON(w, http.StatusBadRequest, map[string]string{
-				"error": "missing required query parameter: address",
-			})
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "missing required query parameter: address"})
 			return
 		}
-
 		if err := validateAddress(address); err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{
-				"error": err.Error(),
-			})
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 			return
 		}
-
 		ok, retryAfter := rl.allow(address)
 		if !ok {
 			w.Header().Set("Retry-After", fmt.Sprintf("%d", int(time.Until(retryAfter).Seconds())))
@@ -129,16 +157,12 @@ func main() {
 			})
 			return
 		}
-
 		txHash, err := sendTokens(nodeRPC, chainID, address, dripAmount)
 		if err != nil {
 			log.Printf("sendTokens error for %s: %v", address, err)
-			writeJSON(w, http.StatusInternalServerError, map[string]string{
-				"error": "failed to send tokens",
-			})
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to send tokens"})
 			return
 		}
-
 		writeJSON(w, http.StatusOK, map[string]string{
 			"txHash":  txHash,
 			"amount":  dripAmount,
@@ -148,7 +172,6 @@ func main() {
 
 	addr := ":" + *port
 	log.Printf("QNTM Faucet listening on %s (node=%s chain=%s)", addr, nodeRPC, chainID)
-	log.Printf("Drip: %s per address per 24h (in-memory rate limiter)", dripAmount)
 	if err := http.ListenAndServe(addr, mux); err != nil {
 		log.Fatalf("server: %v", err)
 	}

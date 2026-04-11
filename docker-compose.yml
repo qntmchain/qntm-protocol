@@ -1,0 +1,163 @@
+# QNTM Testnet — 3-validator Docker Compose
+#
+# Usage:
+#   # First-time setup:
+#   bash init-testnet.sh
+#
+#   # Start (via qntm-infra proxy chain):
+#   docker compose up -d
+#
+#   # Start standalone (no qntm-infra):
+#   docker compose up -d
+#   # Then uncomment caddy ports below and access via http://localhost
+#
+#   # Logs:
+#   docker compose logs -f validator-0
+#
+# Public URLs (via qntm-infra tunnel → infra-caddy → qntm-caddy):
+#   https://testnet.qntmchain.ai/rpc         EVM JSON-RPC
+#   https://testnet.qntmchain.ai/rpc/ws      EVM WebSocket
+#   https://testnet.qntmchain.ai/cosmos      Cosmos Tendermint RPC
+#   https://testnet.qntmchain.ai/api         Cosmos REST API (LCD)
+#   https://testnet.qntmchain.ai/faucet      Token faucet
+#   https://explorer.qntmchain.ai            Block explorer
+#
+# Networks:
+#   qntm-testnet  internal — all protocol services communicate here
+#   qntm-rp       external — caddy only, receives traffic from infra-caddy
+
+x-node-common: &node-common
+  image: qntm/node:latest
+  build:
+    context: .
+    dockerfile: Dockerfile.node
+  restart: unless-stopped
+  networks:
+    - qntm-testnet
+
+services:
+  # ── Validator nodes ──────────────────────────────────────────────────────────
+  validator-0:
+    <<: *node-common
+    container_name: qntm-validator-0
+    volumes:
+      - validator-0-data:/home/qntm/.qntmd
+    ports:
+      - "26656:26656"   # P2P — external validators
+      - "26657:26657"   # RPC — local dev / healthcheck only
+      - "9090:9090"     # gRPC
+    environment:
+      - MONIKER=validator-0
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:26657/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  validator-1:
+    <<: *node-common
+    container_name: qntm-validator-1
+    volumes:
+      - validator-1-data:/home/qntm/.qntmd
+    ports:
+      - "26666:26656"   # P2P
+      - "26667:26657"   # RPC
+    environment:
+      - MONIKER=validator-1
+
+  validator-2:
+    <<: *node-common
+    container_name: qntm-validator-2
+    volumes:
+      - validator-2-data:/home/qntm/.qntmd
+    ports:
+      - "26676:26656"   # P2P
+      - "26677:26657"   # RPC
+    environment:
+      - MONIKER=validator-2
+
+  # ── Faucet ───────────────────────────────────────────────────────────────────
+  faucet:
+    image: qntm/faucet:latest
+    build:
+      context: .
+      dockerfile: Dockerfile.faucet
+    container_name: qntm-faucet
+    restart: unless-stopped
+    networks:
+      - qntm-testnet
+    volumes:
+      - faucet-data:/home/qntm/.qntmd
+    environment:
+      - NODE_RPC=http://validator-0:26657
+      - CHAIN_ID=qntm-testnet-1
+      - FAUCET_KEY=faucet-key
+      - FAUCET_ACCOUNT_NUMBER=1
+    depends_on:
+      - validator-0
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # ── Block explorer ───────────────────────────────────────────────────────────
+  # TODO: replace forbole/big-dipper-2 with pinned image or custom build
+  # explorer:
+  #   image: forbole/big-dipper-2:latest
+  #   container_name: qntm-explorer
+
+  # ── Caddy reverse proxy ──────────────────────────────────────────────────────
+  # Receives traffic from infra-caddy over qntm-rp network.
+  # Routes by path to internal services on qntm-testnet.
+  # Standalone: uncomment ports to expose directly.
+  caddy:
+    image: caddy:2-alpine
+    container_name: qntm-caddy
+    restart: unless-stopped
+    networks:
+      - qntm-rp       # receives from infra-caddy
+      - qntm-testnet  # reaches validators, faucet, explorer
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    # Uncomment for standalone operation (without qntm-infra):
+    # ports:
+    #   - "80:80"
+    depends_on:
+      - validator-0
+      - faucet
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+# ── Volumes ────────────────────────────────────────────────────────────────────
+
+volumes:
+  validator-0-data:
+    name: qntm-validator-0-data
+    external: true
+  validator-1-data:
+    name: qntm-validator-1-data
+    external: true
+  validator-2-data:
+    name: qntm-validator-2-data
+    external: true
+  faucet-data:
+    name: qntm-faucet-data
+    external: true
+  caddy-data:
+  caddy-config:
+
+# ── Networks ───────────────────────────────────────────────────────────────────
+
+networks:
+  qntm-testnet:
+    name: qntm-testnet   # fixed name — unaffected by compose project directory
+    driver: bridge
+  qntm-rp:
+    external: true       # shared reverse proxy network — owned by qntm-infra

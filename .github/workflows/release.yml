@@ -10,8 +10,12 @@ permissions:
   id-token: write
   packages: write
 
+# liboqs version must match Dockerfile.node and ci.yml.
+env:
+  LIBOQS_TAG: "0.10.1"
+
 jobs:
-  # ── Build and release binary ─────────────────────────��────────────────────────
+  # ── Build and release binary ───────────────────────────────────────────────────
   release:
     name: Build and release qntmd
     runs-on: ubuntu-latest
@@ -20,16 +24,48 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Install liboqs
+      # ── Verify all commits since last tag are GPG-signed ────────────────────
+      # Run first so we fail fast before expensive build steps.
+      - name: Verify signed commits
+        run: |
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || git rev-list --max-parents=0 HEAD)
+          echo "Checking commits since ${PREV_TAG}..."
+          UNSIGNED=$(git log "${PREV_TAG}..HEAD" --pretty=format:"%H %G?" \
+            | grep -v " G$" | grep -v " U$" || true)
+          if [ -n "$UNSIGNED" ]; then
+            echo "ERROR: unsigned or unverified commits found:"
+            echo "$UNSIGNED"
+            exit 1
+          fi
+          echo "All commits verified."
+
+      - name: Cache liboqs build
+        id: cache-liboqs
+        uses: actions/cache@v4
+        with:
+          path: /tmp/liboqs-installed
+          key: liboqs-${{ env.LIBOQS_TAG }}-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Build and install liboqs
+        if: steps.cache-liboqs.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y cmake ninja-build libssl-dev
-          git clone --depth 1 https://github.com/open-quantum-safe/liboqs /tmp/liboqs
-          cmake -S /tmp/liboqs -B /tmp/liboqs/build -GNinja \
-            -DCMAKE_INSTALL_PREFIX=/usr/local \
+          sudo apt-get install -y --no-install-recommends cmake ninja-build libssl-dev git
+          git clone --branch "$LIBOQS_TAG" --depth 1 \
+            https://github.com/open-quantum-safe/liboqs /tmp/liboqs-src
+          cmake -S /tmp/liboqs-src -B /tmp/liboqs-src/build \
+            -GNinja \
+            -DCMAKE_INSTALL_PREFIX=/tmp/liboqs-installed \
             -DBUILD_SHARED_LIBS=ON \
-            -DOQS_BUILD_ONLY_LIB=ON
-          sudo cmake --build /tmp/liboqs/build --target install
+            -DOQS_BUILD_ONLY_LIB=ON \
+            -DOQS_DIST_BUILD=ON \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/liboqs-src/build --target install -- -j"$(nproc)"
+
+      - name: Install liboqs system-wide
+        run: |
+          sudo cp -r /tmp/liboqs-installed/include/* /usr/local/include/
+          sudo cp -r /tmp/liboqs-installed/lib/*     /usr/local/lib/
           sudo ldconfig
 
       - uses: actions/setup-go@v5
@@ -39,35 +75,21 @@ jobs:
       - name: Build qntmd
         run: |
           cd node
-          go mod tidy
-          CGO_ENABLED=1 go build -o qntmd-linux-amd64 ./cmd/qntmd
+          CGO_ENABLED=1 go build -ldflags="-s -w" -o qntmd-linux-amd64 ./cmd/qntmd
           sha256sum qntmd-linux-amd64 > qntmd-linux-amd64.sha256
 
-      # ── Verify all commits since last tag are GPG-signed ──────────────────
-      - name: Verify signed commits
-        run: |
-          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || git rev-list --max-parents=0 HEAD)
-          echo "Checking commits since ${PREV_TAG}..."
-          UNSIGNED=$(git log "${PREV_TAG}..HEAD" --pretty=format:"%H %G?" | grep -v " G$" | grep -v " U$" || true)
-          if [ -n "$UNSIGNED" ]; then
-            echo "ERROR: unsigned or unverified commits found:"
-            echo "$UNSIGNED"
-            exit 1
-          fi
-          echo "All commits verified."
-
-      # ── SBOM generation (syft) ─────────────────────────────────────────────
+      # ── SBOM generation (syft) ──────────────────────────────────────────────
       # Pinned to a specific release — update SHA after reviewing the changelog.
       - name: Install syft
         uses: anchore/sbom-action/download-syft@v0.17.2
 
-      - name: Generate SBOM (SPDX)
+      - name: Generate SBOM (SPDX + CycloneDX)
         run: |
           syft . -o spdx-json=sbom.spdx.json
           syft . -o cyclonedx-json=sbom.cyclonedx.json
           sha256sum sbom.spdx.json sbom.cyclonedx.json > sbom.sha256
 
-      # ── OpenTimestamps (OTS) ───────────────────────────────────────────────
+      # ── OpenTimestamps (OTS) ────────────────────────────────────────────────
       - name: Install ots client
         run: pip3 install opentimestamps-client
 
@@ -80,7 +102,7 @@ jobs:
           ots stamp provenance/release-hash.txt
           echo "OpenTimestamps proof created"
 
-      # ── Create GitHub release ─────────────────────────────────────────────
+      # ── Create GitHub release ───────────────────────────────────────────────
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
@@ -120,7 +142,7 @@ jobs:
             All commits in this release are GPG-signed.
             Security findings: security@qntmchain.ai
 
-  # ── Publish TypeScript SDK to npm ────────────────────────────────────────────
+  # ── Publish TypeScript SDK to npm ─────────────────────────────────────────────
   publish-npm:
     name: Publish @qntmchain/wallet-sdk to npm
     runs-on: ubuntu-latest
@@ -153,7 +175,10 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-  # ── Publish Docker images to GHCR ──────────────────────────────���────────────
+  # ── Publish Docker images to GHCR ─────────────────────────────────────────────
+  # Images are published to ghcr.io/qntmchain (GitHub Container Registry).
+  # Note: gcr.io/distroless/* base images are used inside Dockerfiles but our
+  # published images live at ghcr.io — not Google Container Registry.
   publish-docker:
     name: Publish Docker images to GHCR
     runs-on: ubuntu-latest
@@ -179,7 +204,7 @@ jobs:
         id: version
         run: echo "tag=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
-      # ── Node image ───────────���──────────────────────────────────────────────
+      # ── Node image ────────────────────────────────────────────────────────────
       - name: Build and push qntm-node
         uses: docker/build-push-action@v6
         id: push-node
@@ -190,8 +215,13 @@ jobs:
           tags: |
             ghcr.io/qntmchain/qntm-node:${{ steps.version.outputs.tag }}
             ghcr.io/qntmchain/qntm-node:latest
+          build-args: |
+            LIBOQS_TAG=${{ env.LIBOQS_TAG }}
 
-      # ── Faucet image ────────────────────────────���───────────────────────────
+      # ── Faucet image ──────────────────────────────────────────────────────────
+      # Dockerfile.faucet depends on the node image for qntmd + liboqs.
+      # We reference the just-pushed versioned node image from GHCR so the
+      # faucet build is fully reproducible and doesn't need qntm/node locally.
       - name: Build and push qntm-faucet
         uses: docker/build-push-action@v6
         id: push-faucet
@@ -202,8 +232,10 @@ jobs:
           tags: |
             ghcr.io/qntmchain/qntm-faucet:${{ steps.version.outputs.tag }}
             ghcr.io/qntmchain/qntm-faucet:latest
+          build-args: |
+            NODE_IMAGE=ghcr.io/qntmchain/qntm-node:${{ steps.version.outputs.tag }}
 
-      # ── Sign images with cosign (keyless / Sigstore) ────────────────────────
+      # ── Sign images with cosign (keyless / Sigstore) ──────────────────────────
       - name: Install cosign
         uses: sigstore/cosign-installer@v3
 
@@ -213,7 +245,7 @@ jobs:
       - name: Sign faucet image
         run: cosign sign --yes ghcr.io/qntmchain/qntm-faucet@${{ steps.push-faucet.outputs.digest }}
 
-  # ── Tag Go modules for proxy.golang.org ──────────────────────────────────────
+  # ── Tag Go modules for proxy.golang.org ───────────────────────────────────────
   tag-go-modules:
     name: Create Go module tags
     runs-on: ubuntu-latest
@@ -225,15 +257,22 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Configure git
+        run: |
+          git config user.email "developer@qntmchain.ai"
+          git config user.name "QNTM Chain"
+
       - name: Create per-module tags
         run: |
           VERSION="${GITHUB_REF_NAME}"
-          # Go modules in monorepos use path-prefixed tags
+          # Go modules in monorepos use path-prefixed tags.
           # e.g., crypto/v0.1.0 for github.com/qntmchain/qntm-protocol/crypto
+          # Tags are annotated but not GPG-signed (CI does not have the signing key;
+          # the release tag itself is GPG-signed by the human operator).
           for mod in crypto consensus wallet/go; do
             TAG="${mod}/${VERSION}"
             if ! git tag -l "$TAG" | grep -q .; then
-              git tag -s -m "release: ${mod} ${VERSION}" "$TAG"
+              git tag -a -m "release: ${mod} ${VERSION}" "$TAG"
               echo "Tagged: $TAG"
             else
               echo "Tag already exists: $TAG"

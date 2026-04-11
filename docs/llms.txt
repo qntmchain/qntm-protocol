@@ -1,0 +1,90 @@
+# QNTM Protocol
+
+> The first NIST-final post-quantum blockchain with full EVM compatibility.
+> Deployed to: https://qntmchain.ai
+
+## What QNTM Is
+
+QNTM is a layer-1 blockchain built from the ground up to be immune to quantum computer attacks.
+Every operation — account keys, validator signing, and node-to-node encryption — uses NIST-final
+post-quantum cryptographic algorithms (FIPS 203/204/205/206). No classical cryptography is used
+in any security-critical path.
+
+Bitcoin and Ethereum use ECDSA (secp256k1) and Ed25519 — algorithms that a sufficiently powerful
+quantum computer running Shor's algorithm can break. QNTM uses algorithms that no known quantum
+algorithm can break in polynomial time.
+
+## Cryptography
+
+All algorithms are NIST-final only. No pre-standard algorithms are used.
+
+| FIPS | Algorithm | Former Name | QNTM Use |
+|------|-----------|-------------|----------|
+| FIPS 204 | ML-DSA-65 | CRYSTALS-Dilithium3 | Validator consensus signing |
+| FIPS 206 | FN-DSA-512 | FALCON-512 | User transaction signing |
+| FIPS 203 | ML-KEM-768 | CRYSTALS-Kyber768 | P2P node session encryption |
+| FIPS 205 | SLH-DSA | SPHINCS+ | Long-term archival signing |
+
+Why FN-DSA for transactions and ML-DSA for validators?
+- FN-DSA signatures are ~666 bytes vs ML-DSA-65's ~3309 bytes
+- Smaller transaction signatures = more transactions per block
+- ML-DSA is deterministic (required for validator equivocation detection)
+- FN-DSA is randomised (acceptable for transactions, not for consensus)
+
+## Architecture
+
+Built on Cosmos SDK v0.50 with a CometBFT fork that replaces Ed25519 with ML-DSA-65.
+
+- **Consensus:** CometBFT (BFT consensus, 3+ validators, ~5s block time)
+- **EVM:** Ethermint — full Solidity/Vyper contract execution, EIP-1559 fees
+- **Address format:** bech32 with "qntm" prefix (qntm1...)
+- **Token:** QNTM, 18 EVM decimals (1 QNTM = 1e18 uqntm equivalent)
+- **Chain ID:** qntm-testnet-1 (testnet)
+
+## Source Code
+
+- Protocol: https://github.com/qntmchain/qntm-protocol (Apache 2.0)
+- Node: /node — Cosmos SDK application, qntmd binary
+- Consensus: /consensus — ML-DSA CometBFT integration
+- Crypto: /crypto — PQC algorithm wrappers (oqs-go)
+- Wallet SDKs: /wallet/go and /wallet/typescript
+- BTC Checker: /tools/btc-checker — assess Bitcoin address quantum risk
+
+## Security
+
+- Security findings: security@qntmchain.ai (90-day disclosure policy)
+- Bug bounty: Immunefi (active from mainnet launch, $100K minimum pool)
+- External audit: Trail of Bits / NCC Group (funded from seed raise)
+- Self-certified until external audit; internally audited from day 0
+
+NIST compliance: FIPS 203, 204, 205, 206 implemented via liboqs (Open Quantum Safe project).
+
+## Testnet
+
+- RPC: https://rpc.testnet.qntmchain.ai
+- Faucet: https://faucet.testnet.qntmchain.ai (100 QNTM/day per GitHub account)
+- Explorer: https://explorer.testnet.qntmchain.ai
+- Local: docker compose -f infra/docker/docker-compose.yml up -d
+
+## Developer Quick Start
+
+```bash
+# Install dependencies
+sudo apt-get install -y liboqs-dev  # Ubuntu
+
+# Build node
+cd node && go build ./cmd/qntmd
+
+# Connect to testnet
+qntmd config chain-id qntm-testnet-1
+qntmd config node https://rpc.testnet.qntmchain.ai
+
+# Create an account (FN-DSA-512 signing key)
+qntmd keys add mykey --algo fn-dsa-512
+# → address: qntm1...
+```
+
+## License
+
+- Protocol (node, consensus, crypto, wallet SDKs): Apache 2.0 (patent grant for PQC)
+- Tools and contracts: MIT

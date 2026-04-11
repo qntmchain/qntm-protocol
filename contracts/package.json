@@ -1,0 +1,21 @@
+{
+  "name": "@qntmchain/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "check": "npx tsc --noEmit",
+    "deploy:testnet": "hardhat run scripts/deploy.ts --network qntm_testnet",
+    "deploy:docker": "hardhat run scripts/deploy.ts --network qntm_docker",
+    "verify": "hardhat verify --network qntm_testnet",
+    "slither": "slither . --checklist --markdown-root . 2>&1 | tee slither-report.md"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@nomicfoundation/hardhat-verify": "^2.0.0",
+    "@openzeppelin/contracts": "^5.0.2",
+    "hardhat": "^2.22.3",
+    "typescript": "^5.4.5"
+  }
+}

@@ -1,9 +1,0 @@
-FROM golang:1.22-bookworm AS builder
-WORKDIR /src
-COPY tools/faucet/ ./
-RUN go build -o /faucet ./cmd/faucet
-
-FROM gcr.io/distroless/static-debian12
-COPY --from=builder /faucet /faucet
-EXPOSE 8080
-ENTRYPOINT ["/faucet"]

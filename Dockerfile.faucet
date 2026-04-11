@@ -1,0 +1,28 @@
+# Dockerfile.faucet — QNTM testnet faucet with real tx broadcast
+# Includes qntmd binary for signing and broadcasting MsgSend transactions.
+
+FROM golang:1.22-bookworm AS builder
+WORKDIR /src
+COPY tools/faucet/ ./
+RUN CGO_ENABLED=0 go build -o /faucet ./cmd/faucet
+
+FROM qntm/node:latest AS node-binary
+
+FROM ubuntu:22.04
+RUN apt-get update -q && apt-get install -y -q ca-certificates curl && rm -rf /var/lib/apt/lists/*
+COPY --from=node-binary /usr/local/lib/liboqs* /usr/local/lib/
+RUN ldconfig
+COPY --from=node-binary /usr/local/bin/qntmd /usr/local/bin/qntmd
+COPY --from=builder /faucet /usr/local/bin/faucet
+
+RUN useradd -m -u 1000 qntm
+USER qntm
+WORKDIR /home/qntm
+
+ENV QNTMD_HOME=/home/qntm/.qntmd
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+  CMD curl -sf http://localhost:8080/health || exit 1
+
+ENTRYPOINT ["faucet"]

@@ -104,21 +104,14 @@ func requireFNDSA(sig signing.SignatureV2, index int) error {
 	}
 }
 
-// NewQNTMAnteHandler builds the full QNTM AnteHandler chain.
-// PQCSigDecorator is always first — no classical signatures ever proceed.
-func NewQNTMAnteHandler(ak AccountKeeper, bk BankKeeper, sigGasConsumer SignatureVerificationGasConsumer) sdk.AnteHandler {
+// NewQNTMAnteHandler builds the QNTM AnteHandler with PQC enforcement.
+// The PQCSigDecorator is prepended to the standard Cosmos SDK ante chain.
+// When the full Cosmos SDK module set is wired in app.go, compose the
+// complete chain using sdk.ChainAnteDecorators with the SDK's standard
+// decorators (SetUpContext, ValidateBasic, DeductFee, SigVerification, etc.)
+// after this PQC gate.
+func NewQNTMAnteHandler() sdk.AnteHandler {
 	return sdk.ChainAnteDecorators(
-		NewPQCSigDecorator(),               // 1. Reject non-FN-DSA signatures immediately
-		NewSetUpContextDecorator(),         // 2. Setup gas meter
-		NewValidateBasicDecorator(),        // 3. Basic tx validation
-		NewTxTimeoutHeightDecorator(),      // 4. Timeout height check
-		NewValidateMemoDecorator(ak),       // 5. Memo validation
-		NewConsumeGasForTxSizeDecorator(ak),// 6. Gas for tx size
-		NewDeductFeeDecorator(ak, bk),      // 7. Fee deduction
-		NewSetPubKeyDecorator(ak),          // 8. Set pubkey in account
-		NewValidateSigCountDecorator(ak),   // 9. Signature count check
-		NewSigGasConsumeDecorator(ak, sigGasConsumer), // 10. Sig gas
-		NewSigVerificationDecorator(ak),    // 11. Verify FN-DSA signatures
-		NewIncrementSequenceDecorator(ak),  // 12. Increment account sequence
+		NewPQCSigDecorator(),
 	)
 }

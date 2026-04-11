@@ -2,7 +2,7 @@ module github.com/qntmchain/qntm-protocol/crypto
 
 go 1.22
 
-require github.com/open-quantum-safe/liboqs-go v0.0.0-20240612133027-e78f0e9e40e8
+require github.com/open-quantum-safe/liboqs-go v0.0.0-20260310140033-75451133b94a
 
 // liboqs-go wraps the liboqs C library via CGO.
 // Build requirement: liboqs must be installed on the host.

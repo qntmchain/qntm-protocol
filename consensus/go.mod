@@ -4,7 +4,7 @@ go 1.22
 
 require (
 	github.com/cometbft/cometbft v0.38.6
-	github.com/open-quantum-safe/liboqs-go v0.0.0-20240612133027-e78f0e9e40e8
+	github.com/open-quantum-safe/liboqs-go v0.0.0-20260310140033-75451133b94a
 	github.com/qntmchain/qntm-protocol/crypto v0.0.0
 )
 

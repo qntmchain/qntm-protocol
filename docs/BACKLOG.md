@@ -52,16 +52,16 @@ Items marked [x] are done and committed. Start each session from the first [ ] i
 
 | ID | Task | Size | Status |
 |---|---|---|---|
-| OS-C-1 | Initialize Go module in crypto/: go.mod with module path github.com/qntmchain/qntm-protocol/crypto | XS | [ ] |
-| OS-C-2 | Integrate oqs-go as dependency: pin to audited release SHA in go.sum | S | [ ] |
-| OS-C-3 | Implement ML-DSA (FIPS 204 / Dilithium3) wrapper: KeyGen, Sign, Verify — with NIST test vector validation | M | [ ] |
-| OS-C-4 | Implement FN-DSA (FIPS 206 / Falcon-512) wrapper: KeyGen, Sign, Verify — with NIST test vector validation | M | [ ] |
-| OS-C-5 | Implement ML-KEM (FIPS 203 / Kyber-768) wrapper: KeyGen, Encapsulate, Decapsulate — with NIST test vector validation | M | [ ] |
-| OS-C-6 | Implement SLH-DSA (FIPS 205 / SPHINCS+) wrapper for future use: KeyGen, Sign, Verify | M | [ ] |
-| OS-C-7 | Write NIST test vector validation suite: load official NIST KAT files, assert all outputs match | M | [ ] |
-| OS-C-8 | Write benchmark suite: key generation, signing, verification latency for all algorithms at all security levels | S | [ ] |
-| OS-C-9 | Write README for crypto/: algorithm selection rationale, FIPS references, usage examples | S | [ ] |
-| OS-C-10 | Verify no timing side-channels: use constant-time comparison throughout, document in code | M | [ ] |
+| OS-C-1 | Initialize Go module in crypto/: go.mod with module path github.com/qntmchain/qntm-protocol/crypto | XS | 🔄 |
+| OS-C-2 | Integrate oqs-go as dependency: pin to audited release SHA in go.sum | S | 🔄 |
+| OS-C-3 | Implement ML-DSA (FIPS 204 / Dilithium3) wrapper: KeyGen, Sign, Verify — with NIST test vector validation | M | 🔄 |
+| OS-C-4 | Implement FN-DSA (FIPS 206 / Falcon-512) wrapper: KeyGen, Sign, Verify — with NIST test vector validation | M | 🔄 |
+| OS-C-5 | Implement ML-KEM (FIPS 203 / Kyber-768) wrapper: KeyGen, Encapsulate, Decapsulate — with NIST test vector validation | M | 🔄 |
+| OS-C-6 | Implement SLH-DSA (FIPS 205 / SPHINCS+) wrapper for future use: KeyGen, Sign, Verify | M | 🔄 |
+| OS-C-7 | Write NIST test vector validation suite: load official NIST KAT files, assert all outputs match | M | 🔄 |
+| OS-C-8 | Write benchmark suite: key generation, signing, verification latency for all algorithms at all security levels | S | 🔄 |
+| OS-C-9 | Write README for crypto/: algorithm selection rationale, FIPS references, usage examples | S | 🔄 |
+| OS-C-10 | Verify no timing side-channels: use constant-time comparison throughout, document in code | M | 🔄 |
 
 ---
 
@@ -116,6 +116,7 @@ Items marked [x] are done and committed. Start each session from the first [ ] i
 | OS-F-6 | Deploy block explorer: Mintscan fork or BigDipper — configured for QNTM chain | M | [ ] |
 | OS-F-7 | Write public testnet page (docs/guides/testnet.md): endpoints, faucet link, explorer link | S | [ ] |
 | OS-F-8 | Confirm testnet stable: 30 days continuous operation, no unplanned downtime | L | [ ] |
+| OS-F-9 | Write llms.txt and llms-full.txt: LLM-readable protocol summary at qntmchain.ai/.well-known/ — canonical source in docs/llms.txt, deployed with website | S | [ ] |
 
 ---
 
@@ -193,10 +194,10 @@ Items marked [x] are done and committed. Start each session from the first [ ] i
 
 ## Backlog Stats
 
-Total tasks: 95
+Total tasks: 96
 Bundles: 10 (OS-A through OS-J)
-Done: 10 tasks (OS-A-1 through OS-A-9, OS-B-1, OS-B-3)
-Open: 85 tasks
+Done: 18 tasks (OS-A-1 through OS-A-16, OS-B-1 through OS-B-5)
+Open: 78 tasks
 
 Estimated weeks to testnet (OS-A + OS-B + OS-C + OS-D + OS-E + OS-F): 10 to 16 weeks solo
 Estimated weeks to full open-source release (all bundles): 24 to 36 weeks

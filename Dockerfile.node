@@ -1,59 +1,104 @@
 # Dockerfile.node — QNTM blockchain node
-# Multi-stage build: compile with liboqs, run with minimal dependencies.
+#
+# Multi-stage build:
+#   Stage 1 (liboqs-builder)  — compile liboqs shared library
+#   Stage 2 (go-builder)      — compile qntmd + static healthcheck
+#   Stage 3 (runtime)         — gcr.io/distroless/base-debian12:nonroot
+#
+# Final image contains only:
+#   - qntmd binary (CGO, rpath-linked to /usr/local/lib)
+#   - healthcheck binary (static, no deps)
+#   - liboqs.so (from stage 1)
+#   - libssl.so.3 + libcrypto.so.3 (copied from builder — not in distroless/base)
+#   - No shell, no package manager, no curl, no root
 
-# ── Stage 1: Build liboqs ─────────────────────────────────────────────────────
+# ── Stage 1: Build liboqs shared library ─────────────────────────────────────
 FROM ubuntu:22.04 AS liboqs-builder
-RUN apt-get update -q && apt-get install -y -q \
-    cmake ninja-build libssl-dev git build-essential \
-    && rm -rf /var/lib/apt/lists/*
-# Pin liboqs to a specific release tag for reproducible builds.
-# Update this tag in lockstep with the liboqs-go commit in crypto/go.mod.
+
 ARG LIBOQS_TAG=0.10.1
-RUN git clone --branch "${LIBOQS_TAG}" --depth 1 https://github.com/open-quantum-safe/liboqs /tmp/liboqs \
+
+RUN apt-get update -q && apt-get install -y -q --no-install-recommends \
+        cmake ninja-build libssl-dev git build-essential ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN git clone --branch "${LIBOQS_TAG}" --depth 1 \
+        https://github.com/open-quantum-safe/liboqs /tmp/liboqs \
     && cmake -S /tmp/liboqs -B /tmp/liboqs/build \
-      -GNinja \
-      -DCMAKE_INSTALL_PREFIX=/usr/local \
-      -DBUILD_SHARED_LIBS=ON \
-      -DOQS_BUILD_ONLY_LIB=ON \
-      -DCMAKE_BUILD_TYPE=Release \
-    && cmake --build /tmp/liboqs/build --target install \
+        -GNinja \
+        -DCMAKE_INSTALL_PREFIX=/usr/local \
+        -DBUILD_SHARED_LIBS=ON \
+        -DOQS_BUILD_ONLY_LIB=ON \
+        -DOQS_DIST_BUILD=ON \
+        -DCMAKE_BUILD_TYPE=Release \
+    && cmake --build /tmp/liboqs/build --target install -- -j"$(nproc)" \
     && rm -rf /tmp/liboqs
 
-# ── Stage 2: Build qntmd ──────────────────────────────────────────────────────
+# ── Stage 2: Build qntmd + static healthcheck ────────────────────────────────
 FROM golang:1.22-bookworm AS go-builder
+
 COPY --from=liboqs-builder /usr/local/include /usr/local/include
-COPY --from=liboqs-builder /usr/local/lib /usr/local/lib
+COPY --from=liboqs-builder /usr/local/lib     /usr/local/lib
 RUN ldconfig
 
 WORKDIR /src
-
-# Copy Go source (crypto is needed as local replace dependency)
 COPY crypto/ ./crypto/
-COPY node/ ./node/
+COPY node/   ./node/
+COPY tools/healthcheck/ ./tools/healthcheck/
 
-# Resolve all dependencies (generates go.sum) and build the binary
-RUN cd node && go mod tidy
-RUN cd node && CGO_ENABLED=1 go build -o /usr/local/bin/qntmd ./cmd/qntmd
+# qntmd: CGO required (oqs-go). Embed rpath so distroless finds liboqs at runtime.
+RUN cd node \
+    && go mod tidy \
+    && CGO_ENABLED=1 \
+       CGO_LDFLAGS="-Wl,-rpath,/usr/local/lib" \
+       go build \
+         -ldflags="-s -w" \
+         -o /out/qntmd \
+         ./cmd/qntmd
 
-# ── Stage 3: Runtime ──────────────────────────────────────────────────────────
-FROM ubuntu:22.04 AS runtime
-RUN apt-get update -q && apt-get install -y -q ca-certificates libssl3 curl jq \
-    && rm -rf /var/lib/apt/lists/*
+# healthcheck: pure stdlib, fully static — no glibc dependency at runtime.
+RUN cd tools/healthcheck \
+    && CGO_ENABLED=0 \
+       go build \
+         -ldflags="-s -w" \
+         -o /out/healthcheck \
+         .
 
-COPY --from=liboqs-builder /usr/local/lib/liboqs* /usr/local/lib/
-RUN ldconfig
-COPY --from=go-builder /usr/local/bin/qntmd /usr/local/bin/qntmd
+# ── Stage 3: Distroless runtime ───────────────────────────────────────────────
+# gcr.io/distroless/base-debian12:nonroot provides:
+#   - glibc (libc.so.6, libm, libdl, libpthread)
+#   - libgcc_s
+#   - ca-certificates
+#   - nonroot user (uid 65532)
+# Does NOT provide: shell, package manager, curl, wget, OpenSSL.
+# We copy OpenSSL and liboqs from the builder stages.
+FROM gcr.io/distroless/base-debian12:nonroot AS runtime
 
-RUN useradd -m -u 1000 qntm
-USER qntm
-WORKDIR /home/qntm
+# liboqs shared library (built in stage 1)
+COPY --from=liboqs-builder /usr/local/lib/liboqs.so*  /usr/local/lib/
 
-ENV QNTMD_HOME=/home/qntm/.qntmd
+# OpenSSL 3 — required by liboqs; not in distroless/base, copy from bookworm builder
+COPY --from=go-builder /usr/lib/x86_64-linux-gnu/libssl.so.3    /usr/lib/x86_64-linux-gnu/
+COPY --from=go-builder /usr/lib/x86_64-linux-gnu/libcrypto.so.3 /usr/lib/x86_64-linux-gnu/
+
+# Binaries
+COPY --from=go-builder /out/qntmd       /usr/local/bin/qntmd
+COPY --from=go-builder /out/healthcheck /healthcheck
+
+# USER nonroot is set by the distroless base image (uid/gid 65532).
+# Set QNTMD_HOME relative to the nonroot home directory (/home/nonroot).
+ENV QNTMD_HOME=/home/nonroot/.qntmd
 
 EXPOSE 26656 26657 26660 9090 1317
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s \
-  CMD curl -sf http://localhost:26657/health || exit 1
+    CMD ["/healthcheck", "http://localhost:26657/health"]
 
-ENTRYPOINT ["qntmd"]
-CMD ["start", "--home", "/home/qntm/.qntmd", "--minimum-gas-prices", "0uqntm", "--api.enable", "--grpc.enable", "--grpc.address", "0.0.0.0:9090", "--pruning", "nothing", "--iavl-disable-fastnode"]
+ENTRYPOINT ["/usr/local/bin/qntmd"]
+CMD ["start", \
+     "--home", "/home/nonroot/.qntmd", \
+     "--minimum-gas-prices", "0uqntm", \
+     "--api.enable", \
+     "--grpc.enable", \
+     "--grpc.address", "0.0.0.0:9090", \
+     "--pruning", "nothing", \
+     "--iavl-disable-fastnode"]

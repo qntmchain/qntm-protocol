@@ -43,7 +43,7 @@ services:
     <<: *node-common
     container_name: qntm-validator-0
     volumes:
-      - validator-0-data:/home/qntm/.qntmd
+      - validator-0-data:/home/nonroot/.qntmd
     ports:
       - "26656:26656"   # P2P — external validators
       - "26657:26657"   # RPC — local dev / healthcheck only
@@ -61,7 +61,7 @@ services:
     <<: *node-common
     container_name: qntm-validator-1
     volumes:
-      - validator-1-data:/home/qntm/.qntmd
+      - validator-1-data:/home/nonroot/.qntmd
     ports:
       - "26666:26656"   # P2P
       - "26667:26657"   # RPC
@@ -72,7 +72,7 @@ services:
     <<: *node-common
     container_name: qntm-validator-2
     volumes:
-      - validator-2-data:/home/qntm/.qntmd
+      - validator-2-data:/home/nonroot/.qntmd
     ports:
       - "26676:26656"   # P2P
       - "26677:26657"   # RPC
@@ -90,13 +90,13 @@ services:
     networks:
       - qntm-testnet
     volumes:
-      - faucet-data:/home/qntm/.qntmd
+      - faucet-data:/home/nonroot/.qntmd
     environment:
       - NODE_RPC=http://validator-0:26657
       - CHAIN_ID=qntm-testnet-1
       - FAUCET_KEY=faucet-key
       - FAUCET_ACCOUNT_NUMBER=1
-      - RATE_LIMIT_FILE=/home/qntm/.qntmd/rate-limit.json
+      - RATE_LIMIT_FILE=/home/nonroot/.qntmd/rate-limit.json
     security_opt:
       - no-new-privileges:true
     cap_drop:

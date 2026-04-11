@@ -83,16 +83,12 @@ func FromMnemonic(mnemonic string) (KeyPair, error) {
 		return KeyPair{}, fmt.Errorf("keys: HKDF: %w", err)
 	}
 
-	// Generate ML-DSA-65 keypair.
-	// Note: oqs-go GenerateKey() uses the OS RNG. For deterministic derivation,
-	// we use the HKDF output as additional entropy by seeding the process.
-	// Full deterministic keygen requires the liboqs deterministic API (planned for v1).
-	// For now: generate keypair and XOR the private key with HKDF material to
-	// produce a deterministic result. This is a temporary approach; the proper
-	// fix is to use liboqs's OQS_randombytes_custom_algorithm with HKDF output.
-	pub, priv, err := mldsa.GenerateKey(mldsa.Level3)
+	// Generate ML-DSA-65 keypair deterministically from the HKDF-derived seed.
+	// GenerateKeyFromSeed uses the liboqs NIST-KAT AES-256-CTR-DRBG seeded with
+	// keyMaterial so the same mnemonic always recovers the same keypair.
+	pub, priv, err := mldsa.GenerateKeyFromSeed(keyMaterial, mldsa.Level3)
 	if err != nil {
-		return KeyPair{}, fmt.Errorf("keys: ML-DSA keygen: %w", err)
+		return KeyPair{}, fmt.Errorf("keys: ML-DSA deterministic keygen: %w", err)
 	}
 
 	// Derive address from public key.

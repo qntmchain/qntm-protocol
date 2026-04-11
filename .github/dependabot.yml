@@ -1,0 +1,104 @@
+version: 2
+updates:
+  # ── GitHub Actions ───────────────────────────────────────────────────────────
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    reviewers:
+      - "qntmchain/security"
+    labels:
+      - "dependencies"
+      - "ci"
+
+  # ── Go — node ────────────────────────────────────────────────────────────────
+  - package-ecosystem: "gomod"
+    directory: "/node"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    reviewers:
+      - "qntmchain/security"
+    labels:
+      - "dependencies"
+      - "go"
+    # Cosmos SDK, CometBFT: review manually — minor versions can break the chain.
+    ignore:
+      - dependency-name: "github.com/cosmos/cosmos-sdk"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "github.com/cometbft/cometbft"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+
+  # ── Go — crypto ──────────────────────────────────────────────────────────────
+  - package-ecosystem: "gomod"
+    directory: "/crypto"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    reviewers:
+      - "qntmchain/security"
+    labels:
+      - "dependencies"
+      - "go"
+      - "security"
+    # liboqs-go: pin policy — only update after manual review of changelog.
+    ignore:
+      - dependency-name: "github.com/open-quantum-safe/liboqs-go"
+        update-types: ["version-update:semver-major"]
+
+  # ── Go — consensus ───────────────────────────────────────────────────────────
+  - package-ecosystem: "gomod"
+    directory: "/consensus"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    reviewers:
+      - "qntmchain/security"
+    labels:
+      - "dependencies"
+      - "go"
+
+  # ── Go — wallet/go ───────────────────────────────────────────────────────────
+  - package-ecosystem: "gomod"
+    directory: "/wallet/go"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    labels:
+      - "dependencies"
+      - "go"
+
+  # ── npm — wallet/typescript ───────────────────────────────────────────────────
+  - package-ecosystem: "npm"
+    directory: "/wallet/typescript"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    labels:
+      - "dependencies"
+      - "typescript"
+
+  # ── npm — contracts ──────────────────────────────────────────────────────────
+  - package-ecosystem: "npm"
+    directory: "/contracts"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    reviewers:
+      - "qntmchain/security"
+    labels:
+      - "dependencies"
+      - "contracts"
+
+  # ── Docker ───────────────────────────────────────────────────────────────────
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    reviewers:
+      - "qntmchain/security"
+    labels:
+      - "dependencies"
+      - "docker"

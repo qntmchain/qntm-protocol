@@ -19,6 +19,15 @@ FAUCET_AMOUNT="100000000000000${BOND_DENOM:-uqntm}"
 
 log() { echo "[$(date -u +%H:%M:%S)] $*"; }
 
+# ── Security notice ───────────────────────────────────────────────────────────
+# This script uses --keyring-backend test which stores private keys as plaintext
+# JSON files in the data volume. This is acceptable for testnet bootstrapping.
+#
+# NEVER use --keyring-backend test in production. For production deployments:
+#   - Use --keyring-backend file with an encrypted password from a secrets manager
+#   - Or use an HSM / cloud KMS-backed keyring
+# ─────────────────────────────────────────────────────────────────────────────
+
 # ── 1. Build the node image ───────────────────────────────────────────────────
 log "Building node image..."
 docker compose -f "${COMPOSE_FILE}" build validator-0

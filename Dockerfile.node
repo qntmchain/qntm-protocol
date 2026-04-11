@@ -6,7 +6,10 @@ FROM ubuntu:22.04 AS liboqs-builder
 RUN apt-get update -q && apt-get install -y -q \
     cmake ninja-build libssl-dev git build-essential \
     && rm -rf /var/lib/apt/lists/*
-RUN git clone --depth 1 https://github.com/open-quantum-safe/liboqs /tmp/liboqs \
+# Pin liboqs to a specific release tag for reproducible builds.
+# Update this tag in lockstep with the liboqs-go commit in crypto/go.mod.
+ARG LIBOQS_TAG=0.10.1
+RUN git clone --branch "${LIBOQS_TAG}" --depth 1 https://github.com/open-quantum-safe/liboqs /tmp/liboqs \
     && cmake -S /tmp/liboqs -B /tmp/liboqs/build \
       -GNinja \
       -DCMAKE_INSTALL_PREFIX=/usr/local \

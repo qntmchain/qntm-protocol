@@ -44,6 +44,11 @@ go ahead
 
 ---
 
+## 2026-04-11 10:45:00
+Want you to run a full audit, on our business story, and link to backlogs. and got commits.. and then verify code. of there are any placeholders, mocks, tbd, todos or unimplemented futures.. Also do a through review on security of the infrasttutute.. THis is a cerypto app.. So expect 1000s of wannabe hackers hitting this ssytem.. Run a full OWASP. along with any other securoitu tests that you can..
+
+---
+
 ## 2026-04-11 09:44:00
 docekr compose is moved form infra to root... Remember that.. Continue with your work of completing the code
 

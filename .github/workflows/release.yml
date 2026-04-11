@@ -43,9 +43,23 @@ jobs:
           CGO_ENABLED=1 go build -o qntmd-linux-amd64 ./cmd/qntmd
           sha256sum qntmd-linux-amd64 > qntmd-linux-amd64.sha256
 
+      # ── Verify all commits since last tag are GPG-signed ──────────────────
+      - name: Verify signed commits
+        run: |
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || git rev-list --max-parents=0 HEAD)
+          echo "Checking commits since ${PREV_TAG}..."
+          UNSIGNED=$(git log "${PREV_TAG}..HEAD" --pretty=format:"%H %G?" | grep -v " G$" | grep -v " U$" || true)
+          if [ -n "$UNSIGNED" ]; then
+            echo "ERROR: unsigned or unverified commits found:"
+            echo "$UNSIGNED"
+            exit 1
+          fi
+          echo "All commits verified."
+
       # ── SBOM generation (syft) ─────────────────────────────────────────────
+      # Pinned to a specific release — update SHA after reviewing the changelog.
       - name: Install syft
-        uses: anchore/sbom-action/download-syft@v0
+        uses: anchore/sbom-action/download-syft@v0.17.2
 
       - name: Generate SBOM (SPDX)
         run: |

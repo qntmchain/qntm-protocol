@@ -34,7 +34,22 @@ export async function generateKey(): Promise<KeyPair> {
   return { ...kp, mnemonic };
 }
 
-/** Derive an ML-DSA-65 keypair deterministically from a BIP-39 mnemonic. */
+/**
+ * Derive an ML-DSA-65 keypair from a BIP-39 mnemonic.
+ *
+ * ⚠️  KNOWN LIMITATION: The liboqs-js WASM build does not expose RNG seeding.
+ * The HKDF-derived keyMaterial is computed but cannot be injected into the WASM
+ * keygen path — liboqs-js uses the browser's crypto.getRandomValues internally.
+ * As a result, this function is NOT deterministic: the same mnemonic will
+ * produce a different keypair on each call.
+ *
+ * This means wallet recovery from mnemonic is NOT supported in the TypeScript
+ * SDK yet. Use the Go SDK (wallet/go) for any production key management until
+ * this is resolved with a custom liboqs-js WASM build.
+ *
+ * Tracked: https://github.com/qntmchain/qntm-protocol — open backlog item
+ * for custom liboqs-js build with OQS_randombytes_custom_algorithm support.
+ */
 export async function keyFromMnemonic(mnemonic: string): Promise<KeyPair> {
   const { validateMnemonic, mnemonicToSeed } = await import('@scure/bip39');
   const { wordlist } = await import('@scure/bip39/wordlists/english');
@@ -45,10 +60,19 @@ export async function keyFromMnemonic(mnemonic: string): Promise<KeyPair> {
 
   const seed = await mnemonicToSeed(mnemonic); // 64-byte BIP-39 seed
 
-  // HKDF-SHA3-256 with domain separation for ML-DSA key derivation
-  const keyMaterial = await hkdfDerive(seed, 'qntm-mldsa-65-keygen-v1', 64);
+  // HKDF derivation for future deterministic keygen (not yet injected into WASM RNG).
+  // Retained so the derivation path is established and can be wired in once the
+  // custom liboqs-js build is available.
+  await hkdfDerive(seed, 'qntm-mldsa-65-keygen-v1', 64);
 
-  // Generate ML-DSA-65 keypair via liboqs WASM
+  // eslint-disable-next-line no-console
+  console.warn(
+    '[qntm-wallet] keyFromMnemonic: key generation is NOT deterministic in the ' +
+    'TypeScript SDK. Mnemonic recovery is not supported. Use the Go SDK for ' +
+    'production key management.',
+  );
+
+  // Generate ML-DSA-65 keypair via liboqs WASM (uses browser crypto.getRandomValues)
   const oqs = await OQS.loadModule();
   const signer = new oqs.Signature(ML_DSA_ALG);
   const publicKey = signer.generateKeypair();

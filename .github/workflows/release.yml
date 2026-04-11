@@ -207,7 +207,7 @@ jobs:
 
       # ── Node image ────────────────────────────────────────────────────────────
       - name: Build and push qntm-node
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         id: push-node
         with:
           context: .
@@ -224,7 +224,7 @@ jobs:
       # We reference the just-pushed versioned node image from GHCR so the
       # faucet build is fully reproducible and doesn't need qntm/node locally.
       - name: Build and push qntm-faucet
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         id: push-faucet
         with:
           context: .

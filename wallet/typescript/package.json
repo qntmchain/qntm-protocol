@@ -1,0 +1,37 @@
+{
+  "name": "@qntmchain/wallet-sdk",
+  "version": "0.1.0",
+  "description": "QNTM post-quantum wallet SDK — browser and Node.js compatible",
+  "main": "dist/index.cjs",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "vite build",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "liboqs-js": "^0.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.4.0",
+    "vite": "^5.2.0",
+    "vitest": "^1.6.0"
+  },
+  "keywords": ["qntm", "post-quantum", "blockchain", "wallet", "pqc", "ml-dsa", "fn-dsa"],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/qntmchain/qntm-protocol.git"
+  }
+}

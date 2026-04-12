@@ -43,11 +43,9 @@ services:
     <<: *node-common
     container_name: qntm-validator-0
     volumes:
-      - validator-0-data:/home/nonroot/.qntmd
+      - validator-0-data:/home/qntm/.qntmd
     ports:
-      - "26656:26656"   # P2P — external validators
-      - "26657:26657"   # RPC — local dev / healthcheck only
-      - "9090:9090"     # gRPC
+      - "26656:26656"   # P2P — external validators/nodes must reach this directly
     environment:
       - MONIKER=validator-0
     healthcheck:
@@ -61,10 +59,7 @@ services:
     <<: *node-common
     container_name: qntm-validator-1
     volumes:
-      - validator-1-data:/home/nonroot/.qntmd
-    ports:
-      - "26666:26656"   # P2P
-      - "26667:26657"   # RPC
+      - validator-1-data:/home/qntm/.qntmd
     environment:
       - MONIKER=validator-1
 
@@ -72,10 +67,7 @@ services:
     <<: *node-common
     container_name: qntm-validator-2
     volumes:
-      - validator-2-data:/home/nonroot/.qntmd
-    ports:
-      - "26676:26656"   # P2P
-      - "26677:26657"   # RPC
+      - validator-2-data:/home/qntm/.qntmd
     environment:
       - MONIKER=validator-2
 
@@ -90,7 +82,7 @@ services:
     networks:
       - qntm-testnet
     volumes:
-      - faucet-data:/home/nonroot/.qntmd
+      - faucet-data:/home/qntm/.qntmd
     environment:
       - NODE_RPC=http://validator-0:26657
       - CHAIN_ID=qntm-testnet-1

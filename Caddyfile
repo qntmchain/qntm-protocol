@@ -48,6 +48,11 @@ http://testnet.qntmchain.ai {
         reverse_proxy validator-0:1317
     }
 
+    # Cosmos gRPC — h2c required (TLS terminates at infra-caddy, not here)
+    handle /grpc* {
+        reverse_proxy h2c://validator-0:9090
+    }
+
     # Faucet
     handle_path /faucet* {
         reverse_proxy faucet:8080

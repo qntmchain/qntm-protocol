@@ -13,7 +13,7 @@
 #   - No shell, no package manager, no curl, no root
 
 # ── Stage 1: Build liboqs shared library ─────────────────────────────────────
-FROM ubuntu:22.04 AS liboqs-builder
+FROM ubuntu:26.04 AS liboqs-builder
 
 ARG LIBOQS_TAG=0.10.1
 

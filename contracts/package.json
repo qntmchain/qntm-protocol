@@ -13,7 +13,7 @@
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",
-    "@nomicfoundation/hardhat-verify": "^2.0.0",
+    "@nomicfoundation/hardhat-verify": "^3.0.20",
     "@openzeppelin/contracts": "^5.0.2",
     "hardhat": "^2.22.3",
     "typescript": "^5.4.5"

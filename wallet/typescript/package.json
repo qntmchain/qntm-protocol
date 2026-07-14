@@ -21,7 +21,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@scure/bip39": "^1.5.0"
+    "@scure/bip39": "^2.2.0"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

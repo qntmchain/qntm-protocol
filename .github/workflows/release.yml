@@ -82,7 +82,7 @@ jobs:
       # ── SBOM generation (syft) ──────────────────────────────────────────────
       # Pinned to a specific release — update SHA after reviewing the changelog.
       - name: Install syft
-        uses: anchore/sbom-action/download-syft@v0.17.2
+        uses: anchore/sbom-action/download-syft@v0.24.0
 
       - name: Generate SBOM (SPDX + CycloneDX)
         run: |
